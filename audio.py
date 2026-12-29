@@ -1,14 +1,19 @@
 # Original soundtrack + sound design, 125 BPM, synthesised from scratch
-import numpy as np, wave
+# python3 audio.py            -> out/track.wav (music + effects)
+# python3 audio.py --no-music -> out/track-sfx.wav (effects only, same level)
+import sys, numpy as np, wave
+SFX='--no-music' in sys.argv
 SR=48000;DUR=773/30;N=int(SR*DUR);B=.48;rng=np.random.default_rng(7)
-buses={k:np.zeros((N+SR*3,2)) for k in('drum','bass','mus','fx','wet')}
+buses={k:np.zeros((N+SR*3,2)) for k in('drum','bass','mus','fx','wet','wetfx')}
 def add(bus,s,t,g=1,pan=0,wet=0):
     i=int(t*SR);
     if i<0: s=s[-i:];i=0
     s=s[:max(0,N+SR*3-i)]
     if s.ndim==1:s=np.stack([s*np.cos((pan+1)*np.pi/4),s*np.sin((pan+1)*np.pi/4)],1)*1.414
     buses[bus][i:i+len(s)]+=s*g
-    if wet:buses['wet'][i:i+len(s)]+=s*g*wet
+    if wet:
+        buses['wet'][i:i+len(s)]+=s*g*wet
+        if bus=='fx':buses['wetfx'][i:i+len(s)]+=s*g*wet
 tt=lambda d:np.arange(int(d*SR))/SR
 def filt(x,lo=0,hi=24000,sl=1.5):
     X=np.fft.rfft(x);f=np.fft.rfftfreq(len(x),1/SR)+1e-6
@@ -131,9 +136,11 @@ for b in range(16):dk(1.5+b*B,.5,.26)
 for b in range(6,30):dk(beat(b),.6 if b>=13 else .45,.28)
 for t in(9.985,16.33,22.5):dk(t,.85,.6)
 L2=int(1.7*SR);e=np.exp(-np.arange(L2)/SR*3.6);ir=np.stack([filt(rng.standard_normal(L2),250,6500)*e for _ in(0,1)],1);ir/=np.sqrt((ir**2).sum(0))
-n=1<<int(np.ceil(np.log2(L+L2)));wet=np.stack([np.fft.irfft(np.fft.rfft(buses['wet'][:,c],n)*np.fft.rfft(ir[:,c],n),n)[:L] for c in(0,1)],1)
+n=1<<int(np.ceil(np.log2(L+L2)));room=lambda k:np.stack([np.fft.irfft(np.fft.rfft(buses[k][:,c],n)*np.fft.rfft(ir[:,c],n),n)[:L] for c in(0,1)],1);wet=room('wet')
 mix=buses['drum']*.62+(buses['bass']*.62+buses['mus']*.9)*duck[:,None]+buses['fx']*.55+wet*.42
+ref=np.percentile(np.abs(mix[:N]),99.7)   # both versions share one gain
+if SFX:mix=buses['fx']*.55+room('wetfx')*.42
 mix=mix[:N];mix[:,0]=filt(mix[:,0],26);mix[:,1]=filt(mix[:,1],26)
-mix=np.tanh(mix/np.percentile(np.abs(mix),99.7)*.95);n=int(.12*SR);mix[-n:]*=np.linspace(1,0,n)[:,None];mix*=.89/np.abs(mix).max()
-with wave.open('out/track.wav','wb') as w:w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((mix*32767).astype('<i2').tobytes())
+mix=np.tanh(mix/ref*.95);n=int(.12*SR);mix[-n:]*=np.linspace(1,0,n)[:,None];mix*=.89/max(.95,np.abs(mix).max())
+with wave.open('out/track-sfx.wav' if SFX else 'out/track.wav','wb') as w:w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((mix*32767).astype('<i2').tobytes())
 r=np.sqrt((mix[:N//SR*SR].reshape(-1,SR,2)**2).mean((1,2)));print('rms/s',np.round(20*np.log10(r+1e-9),1))
