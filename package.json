@@ -1,0 +1,18 @@
+{
+  "name": "yt",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@iconify-json/logos": "^1.2.21",
+    "@iconify-json/material-symbols": "^1.2.103",
+    "@iconify-json/noto": "^1.2.10",
+    "three": "^0.188.0"
+  }
+}

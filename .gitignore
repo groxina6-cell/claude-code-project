@@ -1,0 +1,13 @@
+# installed packages
+node_modules/
+
+# rendered frames, audio and videos
+out/
+final/
+
+# secrets and local notes
+.env
+.env.*
+*.pem
+*.key
+.claude/
