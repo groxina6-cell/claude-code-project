@@ -1,0 +1,32 @@
+<!doctype html><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/":"/node_modules/three/"}}</script><script type="module">
+import * as T from 'three';import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
+const S=1400,r=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});r.setSize(S,S);r.toneMapping=T.ACESFilmicToneMapping;r.setClearColor(0,0);
+const env=new T.PMREMGenerator(r).fromScene(new RoomEnvironment(),.02).texture,L=new GLTFLoader();
+const met=(c,ro=.28,m=1)=>new T.MeshStandardMaterial({color:c,roughness:ro,metalness:m,side:2});
+const load=n=>new Promise((a,b)=>L.load('/out/c/glb/'+n+'.glb',g=>a(g.scene),0,b));
+function bell(){const g=new T.Group(),p=[[0,1.62],[.1,1.62],[.16,1.55],[.34,1.48],[.56,1.3],[.68,1],[.74,.6],[.82,.25],[1,.02],[1.16,-.1],[1.18,-.18],[1.1,-.22],[1,-.16]].map(a=>new T.Vector2(...a));
+ g.add(new T.Mesh(new T.LatheGeometry(new T.SplineCurve(p).getPoints(90),128),met(0xcfcfcf,.24)));
+ const t=(R,q,y,s=.02)=>{const m=new T.Mesh(new T.TorusGeometry(R,s,20,128),met(0x999999,.3));m.rotation.x=Math.PI/2;m.position.y=y;g.add(m)};t(.77,0,.45,.022);t(.72,0,.75,.018);
+ const h=new T.Mesh(new T.TorusGeometry(.2,.06,24,64),met(0xaaaaaa,.25));h.position.y=1.82;g.add(h);const c=new T.Mesh(new T.SphereGeometry(.2,48,48),met(0x777777,.2));c.position.y=-.3;g.add(c);return g}
+function chair(){const g=new T.Group(),w=met(0xb8b8b8,.5,.15),cv=document.createElement('canvas');cv.width=cv.height=512;const x=cv.getContext('2d');x.fillStyle='#bbb';x.fillRect(0,0,512,512);for(let i=0;i<150;i++){x.strokeStyle=`rgba(${Math.random()<.6?20:240},20,20,${Math.random()*.3})`.replace(/,20,20/,Math.random()<.6?',20,20':',240,240');x.lineWidth=1+Math.random()*4;x.beginPath();const u=Math.random()*512;x.moveTo(u,0);x.bezierCurveTo(u+20,170,u-20,340,u+8,512);x.stroke()}w.map=new T.CanvasTexture(cv);
+ const bx=(a,b,c,X,Y,Z,rx=0,rz=0)=>{const s=new T.Shape(),R=Math.min(a,b)*.22;const h=a/2,k=b/2;s.moveTo(-h+R,-k);s.lineTo(h-R,-k);s.quadraticCurveTo(h,-k,h,-k+R);s.lineTo(h,k-R);s.quadraticCurveTo(h,k,h-R,k);s.lineTo(-h+R,k);s.quadraticCurveTo(-h,k,-h,k-R);s.lineTo(-h,-k+R);s.quadraticCurveTo(-h,-k,-h+R,-k);const m=new T.Mesh(new T.ExtrudeGeometry(s,{depth:c-.03,bevelSize:.012,bevelThickness:.015,bevelSegments:3}).translate(0,0,-c/2),w);m.position.set(X,Y,Z);m.rotation.set(rx,0,rz);g.add(m)};
+ bx(1.12,.09,1.05,0,1,0);bx(1,.13,.06,0,.89,.45);for(const q of[-1,1]){bx(.1,1,.1,q*.46,.5,.44,-.03,q*.04);bx(.1,1.02,.1,q*.46,.5,-.44,.1,q*.04);bx(.09,1.3,.08,q*.45,1.62,-.55,-.12);bx(.045,.045,.86,q*.47,.42,0);bx(.045,.045,.86,q*.47,.6,0)}
+ bx(1.1,.26,.06,0,2.16,-.62,-.12);bx(.9,.1,.05,0,1.28,-.52,-.12);for(const q of[-.27,-.09,.09,.27])bx(.07,.76,.035,q,1.69,-.56,-.12);bx(.9,.05,.05,0,.45,.44);return g}
+function heart(side){const s=new T.Shape();s.moveTo(0,-1.15);s.bezierCurveTo(-.5,-.65,-1.3,-.2,-1.3,.45);s.bezierCurveTo(-1.3,1.05,-.45,1.35,0,.62);
+ [[.14,.35],[-.12,.12],[.16,-.12],[-.1,-.4],[.12,-.68],[0,-1.15]].forEach(a=>s.lineTo(...a));
+ const q=new T.Shape();q.moveTo(0,-1.15);q.bezierCurveTo(.5,-.65,1.3,-.2,1.3,.45);q.bezierCurveTo(1.3,1.05,.45,1.35,0,.62);[[.14,.35],[-.12,.12],[.16,-.12],[-.1,-.4],[.12,-.68],[0,-1.15]].forEach(a=>q.lineTo(...a));
+ return new T.Mesh(new T.ExtrudeGeometry(side<0?s:q,{depth:.28,bevelEnabled:true,bevelSize:.13,bevelThickness:.17,bevelSegments:14,curveSegments:60}),met(0xbdbdbd,.33,.85))}
+const D={camera:[()=>load('AntiqueCamera'),-.55,.08],flowers:[()=>load('GlassVaseFlowers'),.3,.12],chair:[chair,-.6,.22],bell:[bell,0,-.1],heartL:[()=>heart(-1),.22,.05],heartR:[()=>heart(1),-.22,.05]};
+window.shot=async n=>{const sc=new T.Scene();sc.environment=env;if(n=='flowers')window.F=1;sc.environmentIntensity=.55;const o=await D[n][0]();
+ o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;const k=m.material;if(k.transmission){k.transmission=0;k.transparent=true;k.opacity=.45;k.roughness=.05;k.metalness=.3}}});
+ const p=new T.Group();p.add(o);p.rotation.y=D[n][1];sc.add(p);const b=new T.Box3().setFromObject(p,true),c=b.getCenter(new T.Vector3()),R=b.getSize(new T.Vector3()).length()/2;
+ const cam=new T.PerspectiveCamera(24,1,R/50,R*30),d=R/Math.sin(12*Math.PI/180)*1.02,e=D[n][2];cam.position.set(c.x,c.y+Math.sin(e)*d,c.z+Math.cos(e)*d);cam.lookAt(c);
+ const l=(i,x,y,z)=>{const a=new T.DirectionalLight(0xffffff,i);a.position.set(c.x+x*d,c.y+y*d,c.z+z*d);a.target.position.copy(c);sc.add(a,a.target)};l(4.2,-.7,.8,.6);l(1.6,.9,.2,-.4);l(.5,.4,-.3,1);
+ r.render(sc,cam);const v=document.createElement('canvas');v.width=v.height=S;const x=v.getContext('2d');x.drawImage(r.domElement,0,0);
+ const im=x.getImageData(0,0,S,S),a=im.data;let mn=S,mx=0,lx=S,hx=0;const H=[];for(let i=0;i<a.length;i+=4)if(a[i+3]>128)H.push(.3*a[i]+.59*a[i+1]+.11*a[i+2]);H.sort((p,q)=>p-q);const lo=H[H.length*.03|0],hi=H[H.length*.965|0];
+ for(let y=0;y<S;y++)for(let X=0;X<S;X++){const i=(y*S+X)*4;if(a[i+3]<8){a[i+3]=0;continue}
+  let g=Math.min(1,Math.max(0,(.3*a[i]+.59*a[i+1]+.11*a[i+2]-lo)/(hi-lo)));g=Math.pow(g,.8);g=g*g*(3-2*g)*.65+g*.35;
+  const w=.5+.5*Math.sin((X*.55+y*.84)*1.15),dk=1-g;g+=(w-.5)*.34*Math.sin(Math.PI*Math.min(1,dk*1.05));g+=(Math.random()-.5)*.07;g=Math.min(1,Math.max(0,g));
+  a[i]=18+g*222;a[i+1]=17+g*218;a[i+2]=16+g*204;if(a[i+3]>30){mn=Math.min(mn,y);mx=Math.max(mx,y);lx=Math.min(lx,X);hx=Math.max(hx,X)}}
+ x.putImageData(im,0,0);const o2=document.createElement('canvas'),P=6;if(n.startsWith('heart')){}o2.width=hx-lx+2*P;o2.height=mx-mn+2*P;o2.getContext('2d').drawImage(v,P-lx,P-mn);return o2.toDataURL()};
+window.ready=1</script>
