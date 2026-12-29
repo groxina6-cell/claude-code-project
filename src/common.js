@@ -18,7 +18,7 @@ export function kf(t,ks){
   return ks[ks.length-1][1];
 }
 export const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
-export const F=(px,w=500)=>`${w} ${px}px "Inter Display", Inter, sans-serif`;
+export const F=(px,w=500)=>`${w} ${px}px "Inter Display", Inter, "IBM Plex Sans Arabic", sans-serif`;
 const cache={};
 function svgImg(body,vw,vh,scale){return new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>j(new Error('svg'));i.src='data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${vw*scale}" height="${vh*scale}" viewBox="0 0 ${vw} ${vh}">${body}</svg>`)})}
 export const loadImg=src=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>j(new Error(src));i.src=src});
@@ -26,6 +26,7 @@ const paths=s=>[...s.matchAll(/ d="([^"]+)"/g)].map(m=>m[1]);
 export const yt={};
 export async function init(){
   for(const w of [400,500,600,700])await document.fonts.load(`${w} 40px "Inter Display"`);
+  for(const w of [400,500,600,700])await document.fonts.load(`${w} 40px "IBM Plex Sans Arabic"`,'ع');
   for(const k in ICONS)cache[k]=await svgImg(ICONS[k].replaceAll('currentColor','#fff'),24,24,8);
   yt.icon=paths(YTI).map(d=>new Path2D(d));yt.word=paths(YT).map(d=>new Path2D(d));yt.mind=await svgImg(MIND,128,128,2);
 }
@@ -43,7 +44,7 @@ export function pin(c,x,y,s,sx=1){ // tip at x,y ; s = head radius
   const g=c.createRadialGradient(-.3,-2.5,.1,0,-2,1.5);g.addColorStop(0,'#ff5068');g.addColorStop(.5,'#ff1238');g.addColorStop(1,'#d40026');
   c.fillStyle=g;c.beginPath();c.arc(0,-2,1,Math.PI*.86,Math.PI*.14);c.bezierCurveTo(.62,-.98,.2,-.7,.09,-.08);c.quadraticCurveTo(0,.06,-.09,-.08);c.bezierCurveTo(-.2,-.7,-.62,-.98,-.91,-1.58);c.fill();
   c.fillStyle='#fff';c.beginPath();c.moveTo(-.25,-2.42);c.lineTo(.48,-2);c.lineTo(-.25,-1.58);c.closePath();c.lineJoin='round';c.lineWidth=.12;c.strokeStyle='#fff';c.fill();c.stroke();c.restore()}
-export function txt(c,s,x,y,px,w=500,col='#fff',al='left'){c.font=F(px,w);c.fillStyle=col;c.textAlign=al;c.textBaseline='middle';c.fillText(s,x,y)}
+export function txt(c,s,x,y,px,w=500,col='#fff',al='left'){c.font=F(px,w);c.fillStyle=col;c.textAlign=al;c.textBaseline='middle';c.direction=/[\u0600-\u06ff]/.test(s)?'rtl':'ltr';c.fillText(s,x,y)}
 export const G=(c,x0,y0,x1,y1,...st)=>{const g=c.createLinearGradient(x0,y0,x1,y1);st.forEach((s,i)=>g.addColorStop(i/(st.length-1),s));return g};
 export function riyadh(c,x,y,w,h,t=0){
   c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.translate(x,y);c.scale(w/640,h/360);
@@ -69,14 +70,14 @@ const THS=[
  (c)=>{c.fillStyle=G(c,0,0,0,288,'#200a10','#7a0f22');c.fillRect(0,0,512,288);c.fillStyle='#ff1f3d';c.beginPath();c.moveTo(50,200);c.quadraticCurveTo(90,150,180,145);c.quadraticCurveTo(250,85,350,140);c.quadraticCurveTo(450,150,470,200);c.closePath();c.fill();c.fillStyle='#1b2430';c.beginPath();c.moveTo(195,145);c.quadraticCurveTo(250,102,325,143);c.fill();for(const x of [135,385]){c.fillStyle='#0a0a0a';c.beginPath();c.arc(x,203,36,0,7);c.fill();c.fillStyle='#c8c8c8';c.beginPath();c.arc(x,203,18,0,7);c.fill()}},
  (c)=>{c.fillStyle=G(c,0,0,512,288,'#0aa5a0','#0d3b78');c.fillRect(0,0,512,288);icon(c,'stadia-controller',256,140,210)},
  (c)=>{c.fillStyle=G(c,0,0,0,288,'#8fe3ff','#1287c4','#063a66');c.fillRect(0,0,512,288);for(let i=0;i<5;i++){c.fillStyle=`rgba(255,255,255,${.12+i*.07})`;c.beginPath();c.moveTo(0,120+i*34);for(let x=0;x<=512;x+=8)c.lineTo(x,120+i*34+Math.sin(x/50+i*2)*16);c.lineTo(512,288);c.lineTo(0,288);c.fill()}},
- (c)=>{c.fillStyle=G(c,0,0,512,288,'#ffe14d','#ff9f1a');c.fillRect(0,0,512,288);c.fillStyle='#ffc79a';c.beginPath();c.arc(400,130,58,0,7);c.fill();c.fillStyle='#2a1710';c.beginPath();c.arc(400,112,62,3.1,6.3);c.fill();c.fillStyle='#d11a3d';rr(c,315,200,170,120,50);c.fill();txt(c,'WOW!',34,110,92,700,'#111');txt(c,'24 HOURS',36,190,46,700,'#d11a3d')},
+ (c)=>{c.fillStyle=G(c,0,0,512,288,'#ffe14d','#ff9f1a');c.fillRect(0,0,512,288);c.fillStyle='#ffc79a';c.beginPath();c.arc(400,130,58,0,7);c.fill();c.fillStyle='#2a1710';c.beginPath();c.arc(400,112,62,3.1,6.3);c.fill();c.fillStyle='#d11a3d';rr(c,315,200,170,120,50);c.fill();txt(c,'صدمة!',34,104,88,700,'#111');txt(c,'24 ساعة',36,196,50,700,'#d11a3d')},
  (c)=>{for(let i=0;i<8;i++)for(let j=0;j<5;j++){c.fillStyle=(i+j)%2?'#e9d7b8':'#8a5b3c';c.fillRect(i*64,j*64-10,64,64)}c.fillStyle='#161616';c.beginPath();c.arc(256,90,34,0,7);c.fill();c.fillRect(236,110,40,90);rr(c,200,196,112,36,10);c.fill()},
  (c)=>{c.fillStyle=G(c,0,0,512,288,'#06261c','#12805a');c.fillRect(0,0,512,288);c.strokeStyle='#5dffb0';c.lineWidth=9;c.lineJoin='round';c.beginPath();c.moveTo(20,230);[190,205,140,160,90,110,40].forEach((y,i)=>c.lineTo(90+i*65,y));c.stroke()},
  (c)=>{c.fillStyle=G(c,0,0,0,288,'#02020c','#0b1c4d');c.fillRect(0,0,512,288);for(let i=0;i<90;i++){c.fillStyle='#fff';c.globalAlpha=h1(i);c.fillRect(h1(i+1)*512,h1(i+400)*288,2.5,2.5)}c.globalAlpha=1;icon(c,'rocket-launch',256,144,170)},
- (c)=>{c.fillStyle=G(c,0,0,512,288,'#ff2d55','#7a0bd0');c.fillRect(0,0,512,288);icon(c,'mic',130,144,180);txt(c,'LIVE',225,120,84,700);txt(c,'PODCAST',227,190,46,500,'#ffd6e6')},
+ (c)=>{c.fillStyle=G(c,0,0,512,288,'#ff2d55','#7a0bd0');c.fillRect(0,0,512,288);icon(c,'mic',130,144,180);txt(c,'مباشر',225,112,84,700);txt(c,'بودكاست',227,198,46,500,'#ffd6e6')},
 ];
 export let atlas,thumbs=[];
 export function buildThumbs(){atlas=mk(2048,1152);const a=atlas.getContext('2d');
   THS.forEach((f,i)=>{const t=mk(512,288),c=t.getContext('2d');f(c);
-    const d=['12:04','4K','8:31','LIVE','21:10','0:58','15:22','3:45'][i%8];c.font=F(26,700);const w=c.measureText(d).width+18;c.fillStyle=d==='LIVE'?'#ff0033':'#000c';rr(c,500-w,244,w,34,7);c.fill();txt(c,d,509-w,262,26,700);
+    const d=['12:04','7:24','8:31','مباشر','21:10','0:58','15:22','3:45'][i%8];c.font=F(26,700);const w=c.measureText(d).width+18;c.fillStyle=d==='مباشر'?'#ff0033':'#000c';rr(c,500-w,244,w,34,7);c.fill();txt(c,d,509-w,262,26,700);
     thumbs.push(t);a.drawImage(t,(i%4)*512,(i>>2)*288)})}

@@ -85,7 +85,7 @@ for b in range(0,6,1):                                            # typing: spar
     t=beat(b);add('bass',bass(mid(38),.42),t,.55) if b%2==0 else None
     if b>=2:add('drum',hat(.03),t+B/2,.14,.2)
     if b%4==0:add('mus',pad([mid(x) for x in CH[0][1]],4*B,520+b*120),t,.62,0,.35)
-for i in range(15):add('fx',click(2100+300*(i%4),.04),10.95+(i+.5)/15*1.15,.55+.12*(i%2),(-.25,.2,0)[i%3],.08)
+for i in range(13):add('fx',click(2100+300*(i%4),.04),10.86+i/12*1.19,.55+.12*(i%2),(-.25,.2,0)[i%3],.08)
 add('fx',pop(900,.09),12.16,.35,0,.3);add('fx',whoosh(.62,.75,250,6000,.9),12.3,.9);add('fx',boom(.9,90,40),12.98,.6,0,.2)
 for b in range(6,13):                                             # phone: groove comes back
     t=beat(b);r,ch=CH[((b-6)//4)%4]
