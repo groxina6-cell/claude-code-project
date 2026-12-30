@@ -1,8 +1,8 @@
 """Dkhoon Leather film: path-traced plates (Blender Cycles as a Python module).
 python film.py <outdir> <frames e.g. 0-99,120> [scale%] [samples]    1 unit = 3 cm, z up, the bottle stands on z=0 facing -y."""
-import bpy, numpy as np, sys, math, json, os
+import bpy, numpy as np, sys, math, os
 HERE=os.path.dirname(os.path.abspath(__file__));OUT=os.path.join(HERE,'../out/dkhoon/')
-FPS=24;T=json.load(open(os.path.join(HERE,'shots.json')));rng=np.random.default_rng(3)
+FPS=24;rng=np.random.default_rng(3)
 clip=lambda x,a=0.,b=1.:np.minimum(b,np.maximum(a,x))
 def ss(a,b,x):t=clip((x-a)/(b-a));return t*t*(3-2*t)
 def noise(x,y,s=0):   # smooth value noise
@@ -17,8 +17,8 @@ def ground(x,y):
     p=(wx*.42+wy*1.0)*2.55+2.2*fbm(x*.33,y*.33,2);f=p-np.floor(p);rip=np.where(f<.68,.5-.5*np.cos(np.pi*f/.68),.5+.5*np.cos(np.pi*(f-.68)/.32))   # wind ripples: long back, steep face
     amp=.17*(.45+.9*fbm(x*.21,y*.21,11))*ss(1.1,2.6,r);h=amp*(rip-.5)
     h+=.10*(fbm(x*.5,y*.5,21)-.47)*ss(.8,2.5,r)
-    far=ss(9,55,r);a=noise(x*.021+3.3,y*.026+1.7,31);ridge=1-np.abs(2*a-1);h+=far*(9.5*ridge**1.6*(.35+noise(x*.011,y*.011,33))-2.2)
-    h+=.10*np.exp(-((r-1.10)/.17)**2)*(.5+.9*noise(x*1.7+5,y*1.7,41))+.035*ss(1.9,1.0,r)   # sand pushed up around the base
+    far=ss(9,55,r);a=noise(x*.021+3.3,y*.026+1.7,31);ridge=1-np.abs(2*a-1);h+=far*(7.0*ss(.25,1.,ridge)*(.35+noise(x*.011,y*.011,33))-1.6)
+    h+=.13*np.exp(-((r-1.12)/.22)**2)*(.35+1.3*noise(x*1.4+5,y*1.4,41))+.035*ss(1.9,1.0,r)   # sand pushed up around the base
     return h
 def mesh(name,v,f,mat=None,smooth=True,attrs=None,uv=None):
     m=bpy.data.meshes.new(name);v=np.asarray(v,np.float32);f=np.asarray(f,np.int32);k=f.shape[1]
@@ -86,23 +86,34 @@ def gold(name,rough=.16,relief=False,engrave=False):
         c=n.mix(im.outputs[0],col,lin('#3a200c'));bump=n('ShaderNodeBump',{'Height':im.outputs[0],'Strength':.9,'Distance':.022,'Normal':bump.outputs[0]},invert=True);rg=n.math('ADD',rg,n.math('MULTIPLY',im.outputs[0],.4))
     b=n('ShaderNodeBsdfPrincipled',{'Base Color':c if isinstance(c,bpy.types.NodeSocket) else (*c,1),'Metallic':1.,'Roughness':rg,'Normal':bump.outputs[0]});n('ShaderNodeOutputMaterial',{'Surface':b.outputs[0]});return n.m
 def glass():
-    n=N('glass');g=n('ShaderNodeNewGeometry');z=n('ShaderNodeSeparateXYZ',{'Vector':g.outputs['Position']}).outputs[2];h=n.math('DIVIDE',n.math('SUBTRACT',z,.5),3.1)
-    tint=n.ramp(h,[(0,(.13,.055,.022)),(.12,(.26,.115,.042)),(.34,(.70,.38,.135)),(.6,(.94,.62,.25)),(.86,(.70,.38,.135)),(1,(.30,.13,.045))],'EASE')
+    """polished clear glass carrying the gold print; faint wipe marks break up the reflections"""
+    n=N('glass');g=n('ShaderNodeNewGeometry');tc=n('ShaderNodeTexCoord').outputs['Object']
+    st=n('ShaderNodeMapping',{'Vector':tc,'Scale':(5.,5.,1.3)});sm=n('ShaderNodeTexNoise',{'Vector':st.outputs[0],'Scale':1.7,'Detail':5.,'Roughness':.62});wv=n('ShaderNodeTexNoise',{'Vector':tc,'Scale':1.6,'Detail':1.})
+    rg=n.ramp(sm.outputs[0],[(.42,(.012,)*3),(.62,(.05,)*3),(.8,(.11,)*3)]);bp=n('ShaderNodeBump',{'Height':wv.outputs[0],'Strength':.10,'Distance':.05})
     im=n('ShaderNodeTexImage',{'Vector':n('ShaderNodeUVMap',uv_map='UVMap').outputs[0]},image=bpy.data.images.load(OUT+'lab/0000.jpg'),interpolation='Cubic',extension='CLIP');im.image.colorspace_settings.name='Non-Color'
     m=n.math('MULTIPLY',im.outputs[0],n.math('SUBTRACT',1,g.outputs['Backfacing']))
-    gl=n('ShaderNodeBsdfGlass',{'Color':tint,'Roughness':.17,'IOR':1.45});tr=n('ShaderNodeBsdfTransparent',{'Color':tint});lp=n('ShaderNodeLightPath');s=n('ShaderNodeMixShader',{0:lp.outputs['Is Shadow Ray'],1:gl.outputs[0],2:tr.outputs[0]})
-    au=n('ShaderNodeBsdfPrincipled',{'Base Color':(*lin('#f0c56a'),1),'Metallic':1.,'Roughness':.3,'Emission Color':(*lin('#ffcf7a'),1),'Emission Strength':.38})
-    o=n('ShaderNodeMixShader',{0:m,1:s.outputs[0],2:au.outputs[0]});n('ShaderNodeOutputMaterial',{'Surface':o.outputs[0]});return n.m
+    gl=n('ShaderNodeBsdfGlass',{'Color':(1.,.985,.96,1),'Roughness':rg,'IOR':1.5,'Normal':bp.outputs[0]});tr=n('ShaderNodeBsdfTransparent',{'Color':(.97,.95,.92,1)});lp=n('ShaderNodeLightPath');sh=n('ShaderNodeMixShader',{0:lp.outputs['Is Shadow Ray'],1:gl.outputs[0],2:tr.outputs[0]})
+    pb=n('ShaderNodeBump',{'Height':im.outputs[0],'Strength':.35,'Distance':.012});fo=n('ShaderNodeTexNoise',{'Vector':tc,'Scale':60.,'Detail':1.})
+    au=n('ShaderNodeBsdfPrincipled',{'Base Color':(*lin('#f6dca0'),1),'Metallic':1.,'Roughness':n.math('ADD',.26,n.math('MULTIPLY',fo.outputs[0],.16)),'Normal':pb.outputs[0],'Emission Color':(*lin('#ffe2a6'),1),'Emission Strength':.75})
+    o=n('ShaderNodeMixShader',{0:m,1:sh.outputs[0],2:au.outputs[0]});n('ShaderNodeOutputMaterial',{'Surface':o.outputs[0]});return n.m
+def core():
+    """the perfume behind the wall: amber in the middle, almost black at the foot"""
+    n=N('core');z=n('ShaderNodeSeparateXYZ',{'Vector':n('ShaderNodeNewGeometry').outputs['Position']}).outputs[2];h=n.math('DIVIDE',n.math('SUBTRACT',z,.5),3.1)
+    t=n.ramp(h,[(0,(.05,.016,.005)),(.14,(.13,.042,.012)),(.36,(.44,.17,.044)),(.62,(.74,.37,.115)),(.86,(.48,.20,.055)),(1,(.24,.085,.024))],'EASE')
+    gl=n('ShaderNodeBsdfGlass',{'Color':t,'Roughness':.34,'IOR':1.16});tl=n('ShaderNodeBsdfTranslucent',{'Color':t});gl=n('ShaderNodeMixShader',{0:.42,1:gl.outputs[0],2:tl.outputs[0]});tr=n('ShaderNodeBsdfTransparent',{'Color':t});lp=n('ShaderNodeLightPath');o=n('ShaderNodeMixShader',{0:lp.outputs['Is Shadow Ray'],1:gl.outputs[0],2:tr.outputs[0]});n('ShaderNodeOutputMaterial',{'Surface':o.outputs[0]});return n.m
 def sand(name,grain=False):
     n=N(name);g=n('ShaderNodeNewGeometry')
-    if grain:
+    if grain=='air':   # thin quartz grains glow when the sun is behind them
+        c=n.ramp(n('ShaderNodeAttribute',attribute_name='rnd').outputs['Fac'],[(0,lin('#b57c43')),(.3,lin('#d9a566')),(.7,lin('#e8c08a')),(1,lin('#f5e2c0'))]);d=n('ShaderNodeBsdfDiffuse',{'Color':c});e=n('ShaderNodeBsdfTranslucent',{'Color':c});b=n('ShaderNodeMixShader',{0:.6,1:d.outputs[0],2:e.outputs[0]})
+    elif grain:
         r=n('ShaderNodeAttribute',attribute_name='rnd').outputs['Fac'];c=n.ramp(r,[(0,lin('#6e4320')),(.12,lin('#a8703a')),(.42,lin('#cf9a5c')),(.72,lin('#e0b57c')),(.9,lin('#f0dcb8')),(1,lin('#c4582a'))])
         b=n('ShaderNodeBsdfPrincipled',{'Base Color':c,'Roughness':.34,'IOR':1.5,'Subsurface Weight':0.})
     else:
         P=g.outputs['Position'];w=n('ShaderNodeTexWhiteNoise',{'Vector':n('ShaderNodeVectorMath',{0:P,1:(150.,150.,150.)},operation='MULTIPLY').outputs[0]});v=n('ShaderNodeTexVoronoi',{'Vector':P,'Scale':112.});big=n('ShaderNodeTexNoise',{'Vector':P,'Scale':1.3,'Detail':5.})
         rr=n('ShaderNodeSeparateColor',{0:v.outputs['Color']}).outputs[0];c=n.ramp(rr,[(0,lin('#845227')),(.15,lin('#b57c43')),(.5,lin('#cf9a5c')),(.85,lin('#deb27a')),(1,lin('#efd8b0'))]);c=n.mix(n.math('MULTIPLY',big.outputs[0],.45),c,lin('#b87a42'),'MULTIPLY')
         dist=n('ShaderNodeCameraData').outputs['View Distance'];fd=n.math('SUBTRACT',1,n.math('DIVIDE',dist,26),clamp=True)
-        bm=n('ShaderNodeBump',{'Height':v.outputs['Distance'],'Strength':n.math('MULTIPLY',fd,.75),'Distance':.02},invert=True);b=n('ShaderNodeBsdfPrincipled',{'Base Color':c,'Roughness':.62,'Normal':bm.outputs[0]})
+        bm=n('ShaderNodeBump',{'Height':v.outputs['Distance'],'Strength':n.math('MULTIPLY',fd,.75),'Distance':.02},invert=True);b=n('ShaderNodeBsdfPrincipled',{'Base Color':c,'Roughness':.9,'Specular IOR Level':.08,'Normal':bm.outputs[0]})
+        hz=n('ShaderNodeEmission',{'Color':(.50,.215,.09,1),'Strength':.62});b=n('ShaderNodeMixShader',{0:n.math('MULTIPLY',n.math('SUBTRACT',1,n.math('EXPONENT',n.math('DIVIDE',dist,-70))),.88),1:b.outputs[0],2:hz.outputs[0]})   # dusty air between here and the horizon
     n('ShaderNodeOutputMaterial',{'Surface':b.outputs[0]});return n.m
 # ---------- scene ----------
 def build():
@@ -121,8 +132,9 @@ def build():
     mk=lambda k,f:np.stack([(prof[I,0]-k)*np.sin(TH),-(prof[I,0]-k)*np.cos(TH),prof[I,1]],-1).reshape(-1,3)
     F=grid(n+1,len(prof));mesh('glass',mk(0,0),F,M,uv=uv)
     clear=N('clear');cg=clear('ShaderNodeBsdfGlass',{'Color':(1.,.86,.66,1),'Roughness':.05,'IOR':1.45});ct=clear('ShaderNodeBsdfTransparent');cl=clear('ShaderNodeLightPath');clear('ShaderNodeOutputMaterial',{'Surface':clear('ShaderNodeMixShader',{0:cl.outputs['Is Shadow Ray'],1:cg.outputs[0],2:ct.outputs[0]}).outputs[0]})
-    mesh('inner',mk(.075,0),F[:,::-1],clear.m)
-    tb=lathe('tube',[(.035,.62),(.035,3.6)],clear.m,24);
+    # core: a rounded floor leaves a thick slug of clear glass at the foot; shoulders follow the wall
+    cp=np.vstack([curve([(.0,.70),(.45,.70),(.74,.715),(.86,.77),(.905,.88),(.91,1.02)],40),np.stack([np.full(10,.91),np.linspace(1.1,2.5,10)],1),curve([(.91,2.56),(.905,2.76),(.875,2.98),(.815,3.2),(.745,3.38),(.68,3.54)],30),[(.0,3.55)]]);lathe('core',cp,core(),320)
+    tb=lathe('tube',[(.035,.76),(.035,3.5)],clear.m,24);
     # collar with a woven relief, under it the atomiser
     def lattice(k,A,m,w):   # crossing families of arcs -> petals and diamonds
         def d(th,s):
@@ -150,35 +162,51 @@ def build():
         sh=rng.uniform(.65,1.25,(m,1,3))*(1+rng.uniform(-.2,.2,(m,len(iv),1)));V=np.einsum('mij,mvj->mvi',Q,iv[None]*sh)*R[:,None,None]+P[:,None];Fc=(it[None]+np.arange(m)[:,None,None]*len(iv)).reshape(-1,3);return V.reshape(-1,3),Fc,np.repeat(rr,len(iv))
     m=560000;a=rng.uniform(0,2*np.pi,m);r=.98+3.6*rng.random(m)**1.45;x=r*np.sin(a);y=-r*np.cos(a);R=.0062*np.exp(rng.normal(0,.32,m));P=np.stack([x,y,ground(x,y)+R*.45],1);v,f,rr=stones(P,R,rng.random(m));O['grains']=mesh('grains',v,f,M,False,{'rnd':rr})
     # grains in the air, moved every frame
-    m=T['air'];V,Fc,rr=stones(np.zeros((m,3)),np.ones(m),rng.random(m));O['airv']=V.reshape(m,-1,3);O['airr']=.0062*np.exp(rng.normal(0,.38,m));O['airs']=rng.random((m,6));O['air']=mesh('air',V,Fc,M,False,{'rnd':rr})
+    pc=bpy.data.pointclouds.new('air');pc.materials.append(sand('airborne','air'));O['air']=bpy.data.objects.new('air',pc);bpy.context.collection.objects.link(O['air'])
+    # grains clinging to the glass and the gold, thicker toward the sand
+    m=2600;h=.02+rng.random(m)**2.6*3.3;a=rng.uniform(0,2*np.pi,m);k=noise(a*2.2,h*2.4,61)>.36;h=h[k];a=a[k];m=len(a);R=.0050*np.exp(rng.normal(0,.45,m));rd=np.where(h<.5,1.012,np.interp(h,prof[:,1],prof[:,0]))+R*.5;v,f,rr=stones(np.stack([rd*np.sin(a),-rd*np.cos(a),h],1),R,rng.random(m));mesh('stuck',v,f,M,False,{'rnd':rr})
     # spray droplets
     m=9000;b2=bpy.data.meshes.new('o');b=bmesh.new();bmesh.ops.create_icosphere(b,subdivisions=1,radius=1);b.to_mesh(b2);wt=N('drop');wt('ShaderNodeOutputMaterial',{'Surface':wt('ShaderNodeBsdfPrincipled',{'Base Color':(1,.93,.8,1),'Roughness':.15,'Emission Color':(1,.78,.5,1),'Emission Strength':.55}).outputs[0]})
     O['dropv']=np.repeat(iv[None],m,0);O['drops']=rng.random((m,6));O['drop']=mesh('drop',(O['dropv']*1e-4).reshape(-1,3),(it[None]+np.arange(m)[:,None,None]*len(iv)).reshape(-1,3),wt.m)
+    # everything that belongs to the bottle turns with it
+    bot=bpy.data.objects.new('bottle',None);bpy.context.collection.objects.link(bot);O['bot']=bot
+    for o in list(bpy.data.objects):
+        if o.parent is None and o is not bot and o.name not in('sand','grains','air'):o.parent=bot
     # light: low sun, warm sky, and studio strips that only the bottle sees
     w=bpy.data.worlds.new('w');S.world=w;w.use_nodes=True;w.cycles.sampling_method='MANUAL';w.cycles.sample_map_resolution=512;n=N('w',w);O['world']=n;tc=n('ShaderNodeTexCoord').outputs['Generated'];sep=n('ShaderNodeSeparateXYZ',{0:tc});z=sep.outputs[2]
-    base=n.ramp(n.math('ADD',n.math('MULTIPLY',z,1.),.02),[(0,(1.1,.44,.11)),(.07,(.98,.38,.10)),(.17,(.52,.25,.16)),(.34,(.155,.145,.19)),(.6,(.06,.10,.19)),(1,(.03,.06,.14))],'EASE')
+    base=n.ramp(n.math('ADD',n.math('MULTIPLY',z,1.),.02),[(0,(.62,.25,.075)),(.07,(.40,.155,.06)),(.16,(.17,.078,.055)),(.30,(.075,.05,.06)),(.6,(.05,.06,.10)),(1,(.03,.05,.10))],'EASE')
     O['sundir']=n('ShaderNodeVectorMath',{0:tc,1:(0,1,.2)},operation='DOT_PRODUCT');d=n.math('MAXIMUM',O['sundir'].outputs['Value'],0)
     st=n('ShaderNodeMapping',{'Vector':tc,'Scale':(1.6,1.6,11.)});cl=n('ShaderNodeTexNoise',{'Vector':st.outputs[0],'Scale':1.9,'Detail':4.,'Roughness':.58});cm=n.ramp(cl.outputs[0],[(.48,(0,0,0)),(.72,(1,1,1))],'EASE');cm=n.math('MULTIPLY',cm,n.ramp(z,[(.02,(0,0,0)),(.12,(1,1,1)),(.6,(.2,.2,.2))]))
-    c=n.mix(n.math('MULTIPLY',cm,.55),base,(1.2,.42,.20));c=n.mix(n.math('MULTIPLY',n.math('POWER',d,16),.7),c,(1.5,.56,.14));c=n.mix(n.math('POWER',d,420),c,(16.,8.,2.6))
+    c=n.mix(n.math('MULTIPLY',cm,.55),base,(1.2,.42,.20));c=n.mix(n.math('MULTIPLY',n.math('POWER',d,34),.35),c,(1.3,.52,.16));c=n.mix(n.math('MULTIPLY',n.math('POWER',d,260),.9),c,(3.4,1.8,.72))
     O['bg']=n('ShaderNodeBackground',{'Color':c,'Strength':.8});n('ShaderNodeOutputWorld',{'Surface':O['bg'].outputs[0]})
     sl=bpy.data.lights.new('sun','SUN');sl.angle=math.radians(1.6);sl.color=(1,.66,.36);O['sun']=bpy.data.objects.new('sun',sl);bpy.context.collection.objects.link(O['sun'])
-    def strip(name,sx,sy):
-        l=bpy.data.lights.new(name,'AREA');l.shape='RECTANGLE';l.size=sx;l.size_y=sy;o=bpy.data.objects.new(name,l);bpy.context.collection.objects.link(o);o.visible_camera=False;O[name]=o;return o
-    strip('key',1.3,6).data.color=(1,.86,.68);strip('rim',.9,6).data.color=(1,.72,.42);strip('top',4,4).data.color=(1,.9,.76)
+    def strip(name,sx,sy,col,soft):   # a softbox: bright core, edges that fall off, seen only in reflections
+        l=bpy.data.lights.new(name,'AREA');l.shape='RECTANGLE';l.size=sx;l.size_y=sy;l.color=col;l.use_nodes=True;t=l.node_tree;t.nodes.clear();q=N.__new__(N);q.t=t;uv=q('ShaderNodeSeparateXYZ',{0:q('ShaderNodeNewGeometry').outputs['Parametric']})
+        e=lambda c,w:q.math('MULTIPLY',q('ShaderNodeMapRange',{0:c,1:0.,2:w},interpolation_type='SMOOTHSTEP').outputs[0],q('ShaderNodeMapRange',{0:c,1:1.,2:1-w},interpolation_type='SMOOTHSTEP').outputs[0])
+        em=q('ShaderNodeEmission',{'Color':(1,1,1,1),'Strength':q.math('MULTIPLY',e(uv.outputs[0],soft),e(uv.outputs[1],.22))});q('ShaderNodeOutputLight',{'Surface':em.outputs[0]})
+        o=bpy.data.objects.new(name,l);bpy.context.collection.objects.link(o);o.visible_camera=False;O[name]=o
+    strip('key',2.6,7,(1,.90,.76),.42);strip('rim',1.1,7,(1,.80,.56),.25);strip('top',5,5,(1,.92,.80),.45)
     c=bpy.data.cameras.new('c');c.sensor_fit='VERTICAL';c.sensor_height=24;O['cam']=bpy.data.objects.new('cam',c);bpy.context.collection.objects.link(O['cam']);S.camera=O['cam'];c.dof.use_dof=True;c.dof.aperture_blades=0;c.clip_end=600
-    r=S.render;r.engine='CYCLES';r.resolution_x=1080;r.resolution_y=1920;r.use_persistent_data=True;r.image_settings.file_format='JPEG';r.image_settings.quality=96;r.film_transparent=False
-    y=S.cycles;y.device='CPU';y.use_denoising=True;y.denoiser='OPENIMAGEDENOISE';y.denoising_prefilter='FAST';y.use_adaptive_sampling=True;y.adaptive_threshold=.03;y.max_bounces=7;y.transmission_bounces=7;y.glossy_bounces=3;y.diffuse_bounces=1;y.transparent_max_bounces=8;y.caustics_reflective=y.caustics_refractive=False;y.sample_clamp_indirect=5;y.sample_clamp_direct=12;y.use_animated_seed=True;y.use_light_tree=True
+    r=S.render;r.engine='CYCLES';r.resolution_x=1080;r.resolution_y=1920;r.use_persistent_data=True;r.image_settings.file_format='JPEG';r.image_settings.quality=96;r.film_transparent=False;r.use_motion_blur=True;r.motion_blur_shutter=.35
+    y=S.cycles;y.device='CPU';y.use_denoising=True;y.denoiser='OPENIMAGEDENOISE';y.denoising_prefilter='FAST';y.use_adaptive_sampling=True;y.adaptive_threshold=.03;y.max_bounces=9;y.transmission_bounces=9;y.glossy_bounces=3;y.diffuse_bounces=1;y.transparent_max_bounces=8;y.caustics_reflective=y.caustics_refractive=False;y.sample_clamp_indirect=5;y.sample_clamp_direct=12;y.use_animated_seed=True;y.use_light_tree=True
     y.time_limit=0;S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';return S,O
-from motion import pose,air,drops   # camera, lights and particles as functions of time
+from motion import pose,drops,shot   # camera, lights and particles as functions of time
+import sandsim
 def aim(o,p,t):
     from mathutils import Vector
     o.location=p;o.rotation_euler=(Vector(t)-Vector(p)).to_track_quat('-Z','Y').to_euler()
 def setf(S,O,f):
-    t=f/FPS;s=pose(t);c=O['cam'];aim(c,s['pos'],s['look']);c.data.lens=12/math.tan(math.radians(s['fov'])/2);c.data.dof.focus_distance=s['focus'];c.data.dof.aperture_fstop=s['fstop']
+    t=f/FPS;s=pose(t);c=O['cam'];aim(c,s['pos'],s['look']);c.data.lens=12/math.tan(math.radians(s['fov'])/2);c.data.dof.focus_distance=s['focus'];c.data.dof.aperture_fstop=s['fstop'];O['bot'].rotation_euler=(0,0,math.radians(s['rot']))
     a,e=map(math.radians,s['sun']);d=np.array([math.sin(a)*math.cos(e),math.cos(a)*math.cos(e),math.sin(e)]);aim(O['sun'],tuple(d*20),(0,0,0));O['sun'].data.energy=s['sunE'];O['sundir'].inputs[1].default_value=tuple(d);O['bg'].inputs[1].default_value=s['sky']
-    for k in('key','rim','top'):p,w=s[k];aim(O[k],p,(0,0,2.4));O[k].data.energy=w
+    q=s['side'];L=lambda d,R,z:(math.sin(math.radians(d))*R,-math.cos(math.radians(d))*R,z)
+    for k,p in(('key',L(58*q,6.5,3.2)),('rim',L(-112*q,6.0,3.2)),('top',L(18*q,3,8.8))):aim(O[k],p,(0,0,2.4));O[k].data.energy=s[k]
     O['cap'].location=s['cap'][:3];O['cap'].rotation_euler=(0,s['cap'][3],s['cap'][4]);O['pump'].location=(0,0,-.10*s['press']);S.view_settings.exposure=s['exp']
-    P,k=air(t,O['airs'],ground);m=O['air'].data;m.vertices.foreach_set('co',(O['airv']*(O['airr']*k)[:,None,None]+P[:,None]).astype(np.float32).ravel());m.update()
+    # grains right in front of the lens are dropped
+    i=shot(t);S.render.use_motion_blur=i in(4,5);sandsim.run(i,ground,noise,fbm);d=np.load(sandsim.DIR+f'{i}/{f:04d}.npz');d={k:d[k] for k in d.files};k=np.linalg.norm(d['p']-np.array(s['pos']),axis=1)>.62*s['focus'];d={q:v[k] for q,v in d.items()};pc=O['air'].data;n=len(d['p']);pc.resize(max(n,1));A=pc.attributes
+    for nm,ty in(('position','FLOAT_VECTOR'),('radius','FLOAT'),('rnd','FLOAT'),('velocity','FLOAT_VECTOR')):
+        if nm not in A:A.new(nm,ty,'POINT')
+    if n:A['position'].data.foreach_set('vector',d['p'].ravel());A['radius'].data.foreach_set('value',d['r']);A['rnd'].data.foreach_set('value',((d['i']*.6180339)%1).astype(np.float32));A['velocity'].data.foreach_set('vector',d['v'].ravel())
+    pc.update_tag()
     P,k=drops(t,O['drops']);m=O['drop'].data;m.vertices.foreach_set('co',(O['dropv']*k[:,None,None]+P[:,None]).astype(np.float32).ravel());m.update()
 if __name__=='__main__':
     import time

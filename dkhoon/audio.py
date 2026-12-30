@@ -1,4 +1,4 @@
-# Sound for the Dkhoon film: a quiet warm score (made here), wind and sand, the ElevenLabs voice placed sentence by sentence, and the spray.
+# Sound for the Dkhoon film: a quiet score (made here), real wind and sand, the ElevenLabs voice placed line by line. One sound for each event, on one slow arc.
 import numpy as np, wave, sys
 R=48000;D=36.0;N=int(R*D);t=np.arange(N)/R;rng=np.random.default_rng(4);d='out/dkhoon/'
 def rd(p):
@@ -25,57 +25,45 @@ def pluck(n,a,g,pan=0):   # oud-like string
     put(wet,flt(o,70,4200)*np.exp(-np.arange(m)/R*1.1),a,g*2.2,pan)
 def bell(n,a,g,pan=0):
     u=np.arange(int(3.5*R))/R;put(wet,sum(np.sin(2*np.pi*hz(n)*r*u)*np.exp(-u*k)*q for r,k,q in((1,1.4,1),(2.01,2.4,.4),(3.9,4,.16)))*S((0,.004),u),a,g,pan)
-def boom(a,g):
-    u=np.arange(int(2.6*R))/R;put(fx,np.sin(2*np.pi*(36*u+22*(1-np.exp(-u*9))/9*2))*np.exp(-u*2)*S((0,.006),u),a,g*.42)
-def whoosh(a,l,g,hi=3000,pan=0):
-    u=np.arange(int(l*R))/R;put(fx,flt(rng.standard_normal(len(u)),180,hi)*np.sin(np.pi*u/l)**2.2,a,g,pan)
-def drum(a,g,lo=True):
-    u=np.arange(int(.5*R))/R;put(fx,(np.sin(2*np.pi*(78*u+3*(1-np.exp(-u*30))))*np.exp(-u*11) if lo else flt(rng.standard_normal(len(u)),900,5200)*np.exp(-u*42)),a,g,.0 if lo else .25)
-# D minor, dark in the studio, opening to major light in the desert
-pad([38,50,57],0,4,.020,500);pad([38,50,57,62,65],4,3.2,.022,1100);pad([34,46,53,58,62],7.2,3,.022,1200);pad([41,48,53,57,60],10.2,2.2,.022,1500);pad([36,48,52,55,64],12.4,2.2,.022,1700)
-pad([38,50,57],14.8,4.6,.017,700);pad([34,46,53,58,62,65],19.4,3,.027,2400);pad([41,53,57,60,65,69],22.4,2.9,.027,2700);pad([38,50,57,62,66,69],25.2,5.2,.027,2600);pad([34,46,53,58,62,65],30.6,2.0,.024,2200);pad([38,50,57,62,66,69,74],32.7,1.6,.030,3000)
-for n,a in[(62,.25),(57,1.9),(65,2.7),(62,3.3)]:pluck(n,a,.30,-.2)
-q=.48
-for i in range(22):   # string line walks through both orbits, one note a beat
-    a=4.02+i*q
-    if a<14.4:pluck([62,65,69,65,62,64,65,57][i%8]-(0 if i<14 else 0)+(12 if i%8==2 and i>8 else 0),a,.22,(-1)**i*.35)
-    if a<14.4 and i%4==0:drum(a,.42)
-    if a<14.4 and i%4 in(2,3):drum(a+.24*(i%4==3),.07,False)
-for a in(4.02,4.5,4.98,5.46):boom(a,.24 if a>4.1 else .5);bell(74,a,.03)   # each studio light clacks on
-boom(8.3,.5);bell(81,8.3,.05,.3);whoosh(9.6,1.2,.09,5000,-.4);whoosh(13.9,1.0,.08,4000,.4)
-bell(86,15.1,.035,.2)
-whoosh(17.9,2.6,.42,2600);boom(19.6,.55)
-for i,n in enumerate([69,65,70,74,72,69,77,74,72,69,74]):pluck(n,20.0+i*q,.19,(-1)**i*.35)
-for i,n in enumerate([81,86,89,93]):bell(n,19.7+i*.13,.028,i*.3-.45)
-for i in range(11):
-    if i%4==0:drum(20+i*q,.45)
-wind=flt(rng.standard_normal(N),150,900)*(.5+.5*np.sin(2*np.pi*.21*t+1));fx+=np.c_[wind,np.roll(wind,900)]*.075
-u=np.arange(int(.06*R))/R;put(fx,np.sin(2*np.pi*1900*u)*np.exp(-u*90)+np.sin(2*np.pi*620*u)*np.exp(-u*70),25.33,.16);boom(25.33,.42);bell(74,25.35,.05)   # the cap lands
-for i in range(8):put(fx,flt(rng.standard_normal(1400),1400,7000)*np.exp(-np.arange(1400)/170),28.68+i*.088,.11)   # typing in the search bar
-put(fx,np.sin(2*np.pi*1250*u)*np.exp(-u*80),29.48,.14)
-for i,n in enumerate([74,78,81,86]):bell(n,33.0+i*.1,.05,i*.3-.45)
-boom(32.95,.6);whoosh(30.4,2.8,.30,4200,.3);whoosh(4.0,.9,.10);whoosh(10.0,1.0,.10,4000,.3)
+def wav(n):
+    x=rd(d+'sfx/'+n+'.wav');k=np.abs(x).max(initial=0)
+    if k<.004:raise SystemExit(f'{d}sfx/{n}.wav is silent')
+    return x/k
+def slow(x,k):return np.interp(np.arange(int(len(x)*k))/k,np.arange(len(x)),x)   # slower and deeper
+def hit(x,at,g,pan=0):put(fx,x,at-int(np.argmax(np.abs(x)))/R,g,pan)              # the loudest moment lands on `at`
+# score: one chord a shot, changing on the cut, and one string note to mark it
+for a,l,ns,g,hi in((0,3.6,(38,50,57),.024,500),(3.6,3.4,(38,50,57,62),.022,800),(7,3,(34,46,53,58),.022,1000),(10,3,(41,48,53,57),.022,1200),(13,3.2,(36,48,52,55,60),.024,1500),(16.2,4.2,(38,50,57,62,65),.026,2000),(20.4,3,(34,46,53,58),.020,1100),(23.4,4.85,(41,53,57,60,65),.024,2000),(28.25,2.5,(36,48,55,60,64),.022,1800),(30.75,3.4,(38,50,57,62,66,69),.026,2400)):pad(ns,a,l,g,hi)
+for a,n in((.5,62),(3.6,65),(7,69),(10,65),(13,67),(16.2,74),(20.4,65),(23.4,69),(28.25,67),(33,74)):pluck(n,a,.26,-.15)
+for a,n in((2.05,57),(5.3,62),(8.5,65),(11.5,60),(18.3,69),(25.0,65),(26.6,60)):pluck(n,a,.13,.25)
+# picture sounds: one for each event
+wi=wav('wind');wv=wav('wave');tr=wav('trickle');bo=wav('boom');n=len(wi);f=int(3*R);w=wi.copy();w[:f]*=np.linspace(0,1,f)**.5;w[-f:]*=np.linspace(1,0,f)**.5
+for i in range(3):put(fx,w,i*(n-f)/R,.16 if i else .17,(-1)**i*.2)   # the desert, under everything
+put(fx,tr,.2,.20,.2)                                                          # grains run past the base
+hit(wv,13.75,.62,-.35);hit(bo,13.75,.30)                                      # the wave breaks on the glass
+hit(slow(wv,1.4),17.5,.70,.2)                                                 # the sand wraps the bottle
 sp=rd(d+'spray.wav')
 if np.abs(sp).max(initial=0)<=.02:raise SystemExit(d+'spray.wav is silent')
-k=int(np.argmax(np.abs(sp)>.02));sp=sp[k:];put(fx,sp/np.abs(sp).max(),16.22,.62,.15);put(fx,flt(rng.standard_normal(int(1.5*R)),3500,14000)*(S((0,.05),np.arange(int(1.5*R))/R)*(1-S((.9,1.5),np.arange(int(1.5*R))/R))),16.27,.13,.3)
-for a0,b0,g0 in((0,4.6,.16),(30.8,33.2,.14)):
-    n=int((b0-a0)*R);x=np.zeros(n);k=rng.integers(0,n-400,int((b0-a0)*900));x[k]=rng.uniform(-1,1,len(k));x=flt(x,2200,12000);u=np.arange(n)/R;put(fx,x*S((0,.8),u)*(1-S((b0-a0-1.0,b0-a0),u)),a0,g0,.25)
+k=int(np.argmax(np.abs(sp)>.02));sp=sp[k:];put(fx,sp/np.abs(sp).max(),21.72,.42,.15);u=np.arange(int(1.4*R))/R;put(fx,flt(rng.standard_normal(len(u)),3500,14000)*S((0,.05),u)*(1-S((.7,1.4),u)),21.75,.09,.3)
+put(fx,slow(tr,1.15),24.0,.20,-.2)                                            # the last swirl settles
+for i in range(8):put(fx,flt(rng.standard_normal(1400),1400,6000)*np.exp(-np.arange(1400)/170),28.68+i*.088,.05)   # typing in the search bar
+u=np.arange(int(.06*R))/R;put(fx,np.sin(2*np.pi*1250*u)*np.exp(-u*80),29.48,.07)
+put(fx,slow(tr,1.0),30.7,.26,.2);hit(slow(bo,1.2),33.0,.42)                   # grains gather, the logo sets
 # hall
 L=int(2.8*R);e=np.exp(-np.arange(L)/R*2.3);F=lambda x,h:np.fft.irfft(np.fft.rfft(x,N+L)*np.fft.rfft(h,N+L),N+L)[:N]
 ir=[flt(rng.standard_normal(L),200,5200)*e for _ in(0,1)];ir=[h/np.sqrt((h**2).sum()) for h in ir]
 mus=wet+.55*np.c_[F(wet[:,0],ir[0]),F(wet[:,1],ir[1])]
 # voice: [start,end in the recording, place in the film]
 v=rd(d+'vo1.wav');vo=np.zeros(N)
-for a,b,at in((.12,2.2,1.11),(3.02,5.55,5.0),(6.17,7.25,8.3),(7.76,11.75,10.75),(12.46,13.3,15.05),(14.14,18.2,20.5),(18.88,19.85,25.2),(20.2,22.24,26.35)):
+for a,b,at in((.12,2.2,1.0),(3.02,5.55,4.15),(6.17,7.25,8.0),(7.76,11.75,10.25),(20.2,22.24,18.15),(12.46,13.3,20.75),(14.14,18.2,23.75)):
     x=v[int(a*R):int(b*R)].copy();n=int(.03*R);x[:n]*=np.linspace(0,1,n);n=int(.09*R);x[-n:]*=np.linspace(1,0,n)
-    x*={12.46:1.5,6.17:1.35,18.88:1.2}.get(a,1)
-    i=int(at*R);vo[i:i+len(x)]+=x
+    x*=.105/np.sqrt((x[np.abs(x)>.12*np.abs(x).max()]**2).mean());i=int(at*R);vo[i:i+len(x)]+=x   # every line at the same level
 vo=flt(vo,85,15000)+.25*flt(vo,90,240);vs=np.c_[vo,vo]+.10*np.c_[F(vo,ir[0]),F(vo,ir[1])]
-c=np.cumsum(np.pad(np.abs(vo),(4801,4799)));en=(c[9600:]-c[:-9600])/9600 # 0.2 s moving average
-dk=(1-.55*np.clip(en/.035,0,1))[:,None]
-m=mus*dk*.30+fx*(1-.25*np.clip(en/.035,0,1))[:,None]+vs*1.6
-m*=(1-S((34.9,36.0),t))[:,None];m=np.tanh(m*1.1);m*=.93/np.abs(m).max()
-db=lambda x:round(20*np.log10(np.sqrt((x**2).mean())+1e-9),1);act=en>.02;print('while speaking: voice',db(vs[act]*1.6),'music',db((mus*dk)[act]*.30),'effects',db(fx[act]),'| all',db(m))
-for a,b,n in((1.1,3.2,'line 1'),(8.3,9.4,'name'),(10.8,14.7,'line 3'),(16.3,17.6,'spray'),(20.5,24.6,'line 4'),(26.4,28.3,'line 5'),(31,35,'logo')):
-    k=slice(int(a*R),int(b*R));print(n,'voice',db(vs[k]*1.6),'music',db((mus*dk)[k]*.30),'effects',db(fx[k]))
+def avg(x,w):n=int(w*R/2);c=np.cumsum(np.pad(x,(n+1,n)));return ((c[2*n:]-c[:-2*n])/(2*n))[:N]
+en=avg(np.abs(vo),.3);du=(1-.5*np.clip(en/.03,0,1))[:,None]
+# the bed follows one slow arc: rises to the wave, eases, lifts for the logo, dies away
+arc=np.interp(t,(0,2,7,12.3,13.75,18,20.4,23.4,28.2,30.8,33.2,34.6,36),(-36,-27,-26,-25,-19.5,-19.5,-26,-25,-26,-25,-21.5,-26,-50));arc=avg(np.pad(arc,0,'edge'),.8);arc[:int(.4*R)]=-36;arc[-int(.4*R):]=-50
+bed=mus*.30+fx;lv=10*np.log10(avg((bed**2).mean(1),2.4)+1e-9);bed*=(10**(avg(np.clip(arc-lv,-14,14),1.2)/20))[:,None]
+m=bed*du+vs*1.5;m*=(S((0,.5),t)*(1-S((34.6,36.0),t)))[:,None];m=np.tanh(m*1.15);m*=.89/np.abs(m).max()
+db=lambda x:round(20*np.log10(np.sqrt((x**2).mean())+1e-9),1);print('bed / voice / all, each second');sec=lambda x,i:db(x[i*R:(i+1)*R])
+for i in range(36):print(i,sec(bed*du,i),sec(vs*1.5,i) if np.abs(vo[i*R:(i+1)*R]).max()>.01 else '-',sec(m,i),end=' | ' if i%4<3 else '\n')
 with wave.open(d+'mix.wav','wb') as w:w.setnchannels(2);w.setsampwidth(2);w.setframerate(R);w.writeframes((m*32767).astype('<i2').tobytes())

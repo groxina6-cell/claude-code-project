@@ -1,17 +1,16 @@
-// Finishing: spray haze, words, signature, the glass search card and the closing logo made of sand grains.
+// Finishing: spray mist, words, signature, the glass search card and the closing logo made of sand grains.
 const W=1080,H=1920,GOLD='#ffd9a0',CR='#fff6e8';
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),P=(t,a,d)=>cl((t-a)/d),out=x=>1-(1-x)**4,io=x=>x<.5?8*x**4:1-(-2*x+2)**4/2,back=x=>1+2.6*(x-1)**3+1.6*(x-1)**2,mix=(a,b,x)=>a+(b-a)*x;
-const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};let fog,grain,G,M,CUES,SG,MIST,LOGO,PT;
+const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};let grain,G,M,CUES,SG,MIST,LOGO,PT;
 export async function initText(){for(const[n,u,w]of[['Ruqaa','ArefRuqaa-Bold','700'],['Alex','Alexandria','100 900'],['Amiri','Amiri','400'],['Cin','Cinzel','400 900']]){const f=new FontFace(n,`url(/out/dkhoon/${u}.ttf)`,{weight:w});document.fonts.add(await f.load())}
  CUES=await(await fetch('/dkhoon/cues.json')).json();SG=await(await fetch('/out/dkhoon/sign.json')).json(); // {role,name}: kept out of the repo
  let s=9;const r=()=>(s=s*16807%2147483647)/2147483647;const n=(w,h,al)=>{const c=cv(w,h),x=c.getContext('2d'),d=x.createImageData(w,h);for(let i=0;i<d.data.length;i+=4){const v=r()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=al<0?v:al}x.putImageData(d,0,0);return c};
  grain=[n(W/2,H/2,13),n(W/2,H/2,13),n(W/2,H/2,13)];
- fog=cv(270,480);const x=fog.getContext('2d');x.imageSmoothingQuality='high';for(const[k,a]of[[5,1],[10,.5],[22,.3]]){x.globalAlpha=a;x.filter='blur(6px)';x.drawImage(n(k,k*2,-1),-20,-20,310,520)}{const F=x.getImageData(0,0,270,480),q=F.data;for(let i=0;i<q.length;i+=4){const v=cl((q[i]/255-.42)*2.6)**1.4;q[i]=255*v;q[i+1]=168*v;q[i+2]=92*v}x.putImageData(F,0,0)}MIST=await(await fetch('/out/dkhoon/mist.json')).json();PUFF=mkPuff();logo();G=cv(W,H).getContext('2d');M=cv(W,H).getContext('2d')}
+ MIST=await(await fetch('/out/dkhoon/mist.json')).json();PUFF=mkPuff();logo();G=cv(W,H).getContext('2d');M=cv(W,H).getContext('2d')}
 // words rise out of a blur as they are spoken: [text,time]
 function line(g,t,ws,y,sz,{end=99,font='Ruqaa',wt=700,col=CR,x=540}={}){if(t<ws[0][1]-.1||t>end+.25)return;g.save();g.direction='rtl';g.textAlign='right';g.textBaseline='alphabetic';g.font=`${wt} ${sz}px ${font}`;const sp=sz*.26,wd=ws.map(w=>g.measureText(w[0]).width),tot=wd.reduce((a,b)=>a+b,0)+sp*(ws.length-1);let X=x+tot/2;const o=1-P(t,end,.2);
  ws.forEach(([w,a],i)=>{const p=P(t,a-.08,.55),e=out(p);if(p>0){g.save();g.globalAlpha=cl(p*2.2)*o;const b=(1-e)*16+(1-o)*14;if(b>.4)g.filter=`blur(${b}px)`;g.shadowColor='rgba(20,8,0,.75)';g.shadowBlur=30;g.shadowOffsetY=5;g.fillStyle=col;g.fillText(w,X,y+(1-e)*36);g.restore()}X-=wd[i]+sp});g.restore()}
 function sign(g,t){const a=out(P(t,.8,1.2));if(a<=0)return;g.save();g.globalAlpha=a*.92;g.direction='rtl';g.textAlign='left';g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=14;g.font='700 66px Ruqaa';g.fillStyle=GOLD;g.fillText(SG.name,64,196);const w=g.measureText(SG.name).width;const q=g.createLinearGradient(64,0,64+w,0);q.addColorStop(0,GOLD);q.addColorStop(1,'rgba(255,217,160,0)');g.fillStyle=q;g.fillRect(64,226,w*a,3);g.restore()}
-function haze(g,t){const a=.9*Math.min(io(P(t,18.5,1.1)),1-io(P(t,19.62,1.3)));if(a<=0)return;const z=1.1+(t-18.3)*.22;g.save();const k=g.createRadialGradient(640,820,80,540,960,1250);k.addColorStop(0,`rgba(250,186,112,${a})`);k.addColorStop(1,`rgba(150,66,28,${a*a})`);g.fillStyle=k;g.fillRect(0,0,W,H);g.globalAlpha=a*(1-a*.55);g.globalCompositeOperation='screen';g.translate(540,960);g.scale(z,z);g.rotate((t-18.3)*.05);g.drawImage(fog,-760,-1200,1520,2400);g.globalAlpha*=.8;g.rotate(2.6-(t-18.3)*.11);g.drawImage(fog,-900,-1300,1800,2600);g.restore()}
 const E0=28.25,L0=30.75;
 function card(g,t){if(t<E0)return;const src=g.canvas,e=out(P(t,E0,.7));
  G.globalAlpha=1;G.filter='blur(26px) saturate(1.2) brightness(1.05)';G.drawImage(src,-40,-70,W+80,H+140);G.filter='none';g.save();g.globalAlpha=e;g.filter='blur(9px) brightness(.62)';g.drawImage(src,-16,-28,W+32,H+56);g.restore();
@@ -45,7 +44,7 @@ function ending(g,t){if(t<L0-.2)return;{const a=io(P(t,L0-.2,1.4)),q=g.createRad
  g.save();g.globalCompositeOperation='lighter';for(let i=0;i<90;i++){const p=PT[i*37],x=(p[2]*1300+t*(-26-30*p[3])+9000)%1200-60,y=(p[4]*1920+Math.sin(t*.6+p[5]*9)*30);g.globalAlpha=.10+.3*p[6]*(.5+.5*Math.sin(t*1.7+i));g.fillStyle='#ffd590';g.beginPath();g.arc(x,y,1+3.2*p[5]**3,0,7);g.fill()}g.restore()}
 function spray(g,t){const f=Math.round(t*24),F=MIST[f];if(!F)return;g.save();for(const[x,y,z,a,w,c]of F){g.save();g.translate(x*W,y*H);g.rotate(w);g.globalAlpha=a;g.drawImage(PUFF,-z*H/2,-z*H/2,z*H,z*H);g.restore()}g.restore()}
 let PUFF;const mkPuff=(()=>{const c=cv(256,256),x=c.getContext('2d');let s=21;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<70;i++){const a=r()*6.28,R=Math.sqrt(r())*74,z=18+r()*44,X=128+Math.cos(a)*R,Y=128+Math.sin(a)*R,q=x.createRadialGradient(X,Y,0,X,Y,z);q.addColorStop(0,'rgba(255,232,200,.13)');q.addColorStop(1,'rgba(255,226,186,0)');x.fillStyle=q;x.fillRect(0,0,256,256)}return c});
-export function overlay(g,t,f){spray(g,t);haze(g,t);
- let v=g.createRadialGradient(540,960,620,540,960,1240);v.addColorStop(0,'rgba(24,6,8,0)');v.addColorStop(1,'rgba(24,6,8,.6)');g.fillStyle=v;g.fillRect(0,0,W,H);
+export function overlay(g,t,f){spray(g,t);
+ let v=g.createRadialGradient(540,960,620,540,960,1240);v.addColorStop(0,'rgba(24,6,8,0)');v.addColorStop(1,'rgba(24,8,6,.5)');g.fillStyle=v;g.fillRect(0,0,W,H);
  for(const c of CUES)line(g,t,c.w,c.y+(c.vy||0)*(t-c.w[0][1]),c.s,c) /* vy: px a second, to stay with the moving glass */;
  card(g,t);ending(g,t);sign(g,t);g.globalAlpha=1;g.drawImage(grain[f%3],0,0,W,H);const k=Math.max(1-P(t,0,.4),P(t,35.45,.5));if(k>0){g.fillStyle=`rgba(0,0,0,${k})`;g.fillRect(0,0,W,H)}}
