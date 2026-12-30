@@ -1,5 +1,5 @@
 # Intro reel
-Vertical 1080x1920, 26 s. All the words are in `SLIDES` at the top of `scene.js`.
+Vertical 1080x1920, 26 s. All the words are in `SLIDES` at the top of `scene.js`, and the slide times are in `cues.json`. The sound is synthesised nature (birds, stream, breeze). A voiceover saved as `out/intro/voice.wav` is mixed in when present.
 
     mkdir -p out/intro final      # put Cairo-700.ttf and Cairo-900.ttf (Google Fonts) in out/intro
     python3 intro/audio.py

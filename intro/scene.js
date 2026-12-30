@@ -1,25 +1,25 @@
 // Intro reel, 9:16, built to the rules of the arabic-brand-carousel skill: Cairo 900/700, a brand bar on every slide,
-// one highlighted word per headline with a hand-drawn underline. Slides swipe the Arabic way. No personal details appear.
-// All the words are in SLIDES: change them there, then render again.
+// one highlighted word per headline with a hand-drawn underline. Slides swipe the Arabic way. Only the first name appears.
+// All the words are in SLIDES, the timing is in cues.json.
 import {ytIcon,init as artInit} from '/src/common.js';
-export const FPS=30,END=26.4;
+export const FPS=30;export let END=0;
 const W=1080,H=1920,L=90,R=990,INK='#141414',PG='#f2f0eb',RED='#e8322b',YEL='#f5a61d',D1='#222120';
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),P=(t,a,d)=>cl((t-a)/d),out=p=>1-(1-p)**4,io=p=>p<.5?8*p**4:1-(-2*p+2)**4/2,back=p=>p<=0?0:1+2.4*(p-1)**3+1.4*(p-1)**2,mix=(a,b,k)=>a+(b-a)*k;
 const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 // a = start time, bg = page colour, pill = label, up = small line above, h = headline lines ('*word' is the highlight), sub = line below
 export const SLIDES=[
- {a:0,    bg:INK,pill:'ترحيب',  h:['يا هلا','*ومرحبا'],z:250,sub:'حياكم الله، نورتوا المكان',art:'sun'},
- {a:3.6,  bg:PG, pill:'من أنا', up:'باختصار',h:['أحوّل الفكرة','إلى مقطع','*يتحرك'],z:150,art:'morph'},
- {a:7.8,  bg:RED,pill:'أعمالي', up:'العمل الأول',h:['إعلان','*يوتيوب'],z:170,art:'ad'},
- {a:10.8, bg:PG, pill:'أعمالي', up:'العمل الثاني',h:['ريل قصاصات','*الورق'],z:160,art:'paper'},
- {a:13.8, bg:YEL,pill:'أعمالي', up:'العمل الثالث',h:['ريل بأسلوب','*الكاروسيل'],z:160,art:'cards'},
- {a:16.8, bg:INK,pill:'طموحي',  up:'طموحي',h:['محتوى عربي','ينافس','*العالم'],z:160,art:'globe'},
- {a:19.8, bg:PG, pill:'أهدافي', h:['وش','*أهدافي؟'],z:160,lh:1.36,uy:.56,art:'goals',list:['أتعلم شي جديد كل يوم','أطوّر شغلي مع كل عمل','أبني مشروعي الخاص']},
- {a:23.4, bg:RED,pill:'الختام', h:['والجاي','*أقوى'],z:220,lh:1.42,sub:'تابعوني وخلّونا نبدأ',art:'end'}];
+ {bg:INK,pill:'هلا والله',  h:['أنا','*طارق'],z:290,lh:1.14,dy:75,uy:.36,sub:'يا هلا ومرحبا فيكم',art:'sun'},
+ {bg:PG, pill:'من أنا', up:'باختصار',h:['أحوّل الفكرة','إلى مقطع','*يتحرك'],z:150,art:'morph'},
+ {bg:RED,pill:'أعمالي', up:'العمل الأول',h:['إعلان','*يوتيوب'],z:170,art:'ad'},
+ {bg:PG, pill:'أعمالي', up:'العمل الثاني',h:['ريل قصاصات','*الورق'],z:160,art:'paper'},
+ {bg:YEL,pill:'أعمالي', up:'العمل الثالث',h:['ريل بأسلوب','*الكاروسيل'],z:160,art:'cards'},
+ {bg:INK,pill:'طموحي',  up:'طموحي',h:['محتوى عربي','ينافس','*العالم'],z:160,art:'globe'},
+ {bg:PG, pill:'أهدافي', h:['وش','*أهدافي؟'],z:160,lh:1.36,uy:.56,art:'goals',list:['أتعلم شي جديد كل يوم','أطوّر شغلي مع كل عمل','أبني مشروعي الخاص']},
+ {bg:RED,pill:'الختام', h:['والجاي','*أقوى'],z:220,lh:1.42,sub:'تابعوني وخلّونا نبدأ',art:'end'}];
 const SW=.5;
 export const moving=t=>SLIDES.some(s=>s.a&&t>s.a-SW/2-.04&&t<s.a+SW/2+.04);
 let g;
-export async function init(){for(const w of[700,900])document.fonts.add(await new FontFace('Cairo',`url(/out/intro/Cairo-${w}.ttf)`,{weight:w}).load());await artInit()}
+export async function init(){const q=await(await fetch('/intro/cues.json')).json();SLIDES.forEach((s,i)=>s.a=q.cuts[i]);END=q.end;for(const w of[700,900])document.fonts.add(await new FontFace('Cairo',`url(/out/intro/Cairo-${w}.ttf)`,{weight:w}).load());await artInit()}
 const font=(w,s)=>{g.font=`${w} ${s}px Cairo`;g.direction='rtl';g.textBaseline='alphabetic'};
 const tx=(s,x,y,z,c,al='right',w=700)=>{font(w,z);g.textAlign=al;g.fillStyle=c;g.fillText(s,x,y)};
 const rr=(x,y,w,h,r,c)=>{if(w<=0||h<=0)return;g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,Math.min(r,w/2,h/2));g.fill()};
@@ -32,8 +32,12 @@ const col=s=>s.bg==PG?{t:INK,m:'#6b6760',hi:RED}:s.bg==INK?{t:PG,m:'#a8a39a',hi:
 // a drawn sunset for the video card (no real place on purpose)
 function sunset(u){const q=g.createLinearGradient(0,-242,0,242);q.addColorStop(0,'#2a1140');q.addColorStop(.5,'#b32a4c');q.addColorStop(1,'#ff9a4a');g.fillStyle=q;g.fillRect(-460,-270,920,540);disc(150,40-u*12,96,'#ffd27d');
  [[90,'#7d2145',.004,60,9],[150,'#4a1438',.007,46,20],[200,'#1c0a20',.011,34,38]].forEach(([y,c,f,a,v])=>{g.fillStyle=c;g.beginPath();g.moveTo(-460,270);for(let x=-460;x<=460;x+=8)g.lineTo(x,y+Math.sin((x+u*v)*f+y)*a+Math.sin((x+u*v)*f*2.7)*a*.3);g.lineTo(460,270);g.fill()})}
+// attention helpers: a flock of birds, a burst when the highlighted word lands, a short impact shake
+const bird=(x,y,k,f,c)=>{g.strokeStyle=c;g.lineWidth=9*k;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(x-46*k,y-30*k*f);g.quadraticCurveTo(x-20*k,y-26*k*f-8*k,x,y);g.quadraticCurveTo(x+20*k,y-26*k*f-8*k,x+46*k,y-30*k*f);g.stroke()};
+const flock=(u,y,c,n=7)=>{for(let i=0;i<n;i++){const q=(i+1)>>1,sd=i%2?1:-1,x=1230-(u-.2)*430+q*105,yy=y+sd*q*52-u*38+Math.sin(u*2+i)*12;bird(x,yy,1-q*.1,Math.sin(u*13+i*1.1),c)}};
+const burst=(x,y,p,cs)=>{if(p<=0||p>=1)return;const e=out(p);for(let i=0;i<22;i++){const a=i*2.4,d=(180+(i*67)%260)*e,X=x+Math.cos(a)*d*1.35,Y=y+Math.sin(a)*d+p*p*240,k=(1-p)*(14+(i*13)%16);g.save();g.translate(X,Y);g.rotate(a+p*6);g.fillStyle=cs[i%cs.length];i%3?g.fillRect(-k,-k*.45,k*2,k*.9):(g.beginPath(),g.arc(0,0,k*.7,0,7),g.fill());g.restore()}};
 const ART={
- sun(u,s){const y=1770;for(let i=4;i>=0;i--)disc(540,y+260-out(P(u,.1+i*.07,1))*260,(190+i*105)*(1+.012*Math.sin(u*2.4-i)),['#f5a61d','#e8322b','#a4231e','#5b1b18','#2c1716'][i])},
+ sun(u,s){const y=1770;for(let i=4;i>=0;i--)disc(540,y+260-out(P(u,.1+i*.07,1))*260,(190+i*105)*(1+.012*Math.sin(u*2.4-i)),['#f5a61d','#e8322b','#a4231e','#5b1b18','#2c1716'][i]);flock(u,1620,PG)},
  morph(u){const X=540,Y=1370,p=io(P(u,1.25,.6)),e=back(P(u,.35,.5));
   // an idea dot opens into a player, then the playhead runs over its timeline
   const w=mix(150,860,p),h=mix(150,484,p);at(X,Y-60,e,0,()=>{sh(50,24,.22);rr(-w/2,-h/2,w,h,mix(75,38,p),mix(0,1,p)>.5?INK:RED);ns();if(p>.55){const q=P(p,.55,.45);g.globalAlpha=q;g.save();g.beginPath();g.roundRect(-w/2,-h/2,w,h,38);g.clip();const v=u-1.6;rr(-w/2,-h/2,w,h,0,YEL);disc(190+v*-55,-40,120,RED);g.fillStyle=INK;g.beginPath();g.moveTo(-w/2,h/2);g.lineTo(-200-v*22,-20);g.lineTo(60-v*22,h/2);g.fill();g.fillStyle='#3a2a16';g.beginPath();g.moveTo(-120-v*34,h/2);g.lineTo(120-v*34,70);g.lineTo(400-v*34,h/2);g.fill();g.restore();const k=back(P(u,1.75,.4))*(1-P(u,2.5,.3));disc(0,0,82*k,PG);if(k>.05)tri(4,0,62*k,RED)}});
@@ -66,12 +70,13 @@ function slide(i,t){const s=SLIDES[i],u=t-s.a+(i?.12:0),c=col(s);g.fillStyle=s.b
  g.save();g.beginPath();g.rect(0,0,W,H);g.clip();ART[s.art](u,s);g.restore();
  // brand bar
  tx(AR(i+1)+' / '+AR(SLIDES.length),L,246,38,c.m,'left');font(700,38);const pw=g.measureText(s.pill).width+60;rr(R-pw,196,pw,74,37,c.t);tx(s.pill,R-30,247,38,s.bg);
- let y=s.up?500:360+s.z*.55;if(s.up){g.save();g.globalAlpha=P(u,.1,.3);tx(s.up,R,366,46,c.m);g.restore();y=440+s.z*.85}
- font(900,s.z);const Z=s.z*Math.min(1,...s.h.map(q=>(R-L)/g.measureText(q.replace('*','')).width));s.h.forEach((ln,k)=>{const hi=ln[0]=='*',w=hi?ln.slice(1):ln,d=.12+k*.2,p=P(u,d,.45);font(900,Z);const tw=g.measureText(w).width;if(p>0){g.save();g.beginPath();g.rect(0,y-s.z*1.12,W,s.z*1.62);g.clip();tx(w,R,y+(1-back(p))*s.z*1.4,Z,hi?c.hi:c.t,'right',900);g.restore()}if(hi)under(R-tw,R,y+s.z*(s.uy||.42),io(P(u,d+.4,.45)),c.hi);y+=s.z*(s.lh||1.2)});
- if(s.sub){g.save();g.globalAlpha=P(u,.75,.35);tx(s.sub,R,y+s.z*.02+40,54,c.t);g.restore()}}
+ const imp=.12+(s.h.length-1)*.2+.2,ik=u>imp?Math.exp(-(u-imp)*9)*(1-P(u,imp,.6)):0;g.save();g.translate(Math.sin(u*70)*16*ik,Math.cos(u*83)*13*ik);g.translate(R,620);g.scale(1+.05*ik,1+.05*ik);g.translate(-R,-620);let y=s.up?500:360+s.z*.55+(s.dy||0);if(s.up){g.save();g.globalAlpha=P(u,.1,.3);tx(s.up,R,366,46,c.m);g.restore();y=440+s.z*.85}
+ font(900,s.z);const Z=s.z*Math.min(1,...s.h.map(q=>(R-L)/g.measureText(q.replace('*','')).width));s.h.forEach((ln,k)=>{const hi=ln[0]=='*',w=hi?ln.slice(1):ln,d=.12+k*.2,p=P(u,d,.45);font(900,Z);const tw=g.measureText(w).width;if(hi)burst(R-tw/2,y-Z*.3,P(u,imp-.05,.95),[c.t,c.hi,s.bg==YEL?'#fff':s.bg==RED?YEL:RED]);if(p>0){g.save();g.beginPath();g.rect(0,y-s.z*1.12,W,s.z*1.62);g.clip();tx(w,R,y+(1-back(p))*s.z*1.4,Z,hi?c.hi:c.t,'right',900);g.restore()}if(hi){under(R-tw,R,y+s.z*(s.uy||.42),io(P(u,d+.4,.45)),c.hi)}y+=s.z*(s.lh||1.2)});
+ if(s.sub){g.save();g.globalAlpha=P(u,.75,.35);tx(s.sub,R,y+s.z*.02+40,54,c.t);g.restore()}g.restore()}
 export function draw(ctx,t){g=ctx;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;let i=SLIDES.length-1;while(i&&t<SLIDES[i].a-SW/2)i--;
  const p=i?io(P(t,SLIDES[i].a-SW/2,SW)):1;
  // next page enters from the left, like swiping an Arabic carousel
  if(p<1){g.save();g.translate(W*p,0);slide(i-1,t);g.restore()}
  g.save();g.translate(-W*(1-p),0);slide(i,t);g.restore();
+ SLIDES.forEach((s,k)=>{const n=SLIDES.length,w=(R-L-(n-1)*12)/n,x=R-(k+1)*w-k*12,e=SLIDES[k+1]?.a??END,q=P(t,s.a,e-s.a),dk=[INK,RED].includes(SLIDES[i].bg);g.fillStyle=dk?'rgba(255,255,255,.28)':'rgba(20,20,20,.18)';g.beginPath();g.roundRect(x,148,w,10,5);g.fill();if(q>0)rr(x+w*(1-q),148,w*q,10,5,dk?'#fff':INK)});
  const f=P(t,END-.35,.35);if(f){g.fillStyle=`rgba(20,20,20,${f})`;g.fillRect(0,0,W,H)}}
