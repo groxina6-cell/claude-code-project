@@ -2,9 +2,9 @@
 import numpy as np, wave, sys
 R=48000;D=36.0;N=int(R*D);t=np.arange(N)/R;rng=np.random.default_rng(4);d='out/dkhoon/'
 def rd(p):
-    w=wave.open(p)
-    if(w.getframerate(),w.getsampwidth())!=(R,2):raise SystemExit(f'{p}: needs 16-bit {R} Hz audio, got {8*w.getsampwidth()}-bit {w.getframerate()} Hz')
-    x=np.frombuffer(w.readframes(w.getnframes()),'<i2')/32768;return x.reshape(-1,w.getnchannels()).mean(1)
+    with wave.open(p) as w:
+        if(w.getframerate(),w.getsampwidth())!=(R,2):raise SystemExit(f'{p}: needs 16-bit {R} Hz audio, got {8*w.getsampwidth()}-bit {w.getframerate()} Hz')
+        x=np.frombuffer(w.readframes(w.getnframes()),'<i2')/32768;return x.reshape(-1,w.getnchannels()).mean(1)
 def flt(x,lo=0,hi=20000):
     X=np.fft.rfft(x);f=np.fft.rfftfreq(len(x),1/R);return np.fft.irfft(X/(1+(f/hi)**6)*(1-1/(1+(f/max(lo,1e-3))**4) if lo else 1),len(x))
 S=lambda a,x:np.clip((x-a[0])/(a[1]-a[0]),0,1)**2*(3-2*np.clip((x-a[0])/(a[1]-a[0]),0,1))
@@ -75,7 +75,7 @@ c=np.cumsum(np.pad(np.abs(vo),(4801,4799)));en=(c[9600:]-c[:-9600])/9600 # 0.2 s
 dk=(1-.55*np.clip(en/.035,0,1))[:,None]
 m=mus*dk*.30+fx*(1-.25*np.clip(en/.035,0,1))[:,None]+vs*1.6
 m*=(1-S((34.9,36.0),t))[:,None];m=np.tanh(m*1.1);m*=.93/np.abs(m).max()
-db=lambda x:round(20*np.log10(np.sqrt((x**2).mean())+1e-9),1);act=en>.02;print('while speaking: voice',db(vs[act]),'music',db((mus*dk)[act]),'effects',db(fx[act]),'| all',db(m))
+db=lambda x:round(20*np.log10(np.sqrt((x**2).mean())+1e-9),1);act=en>.02;print('while speaking: voice',db(vs[act]*1.6),'music',db((mus*dk)[act]*.30),'effects',db(fx[act]),'| all',db(m))
 for a,b,n in((1.1,3.2,'line 1'),(8.3,9.4,'name'),(10.8,14.7,'line 3'),(16.3,17.6,'spray'),(20.5,24.6,'line 4'),(26.4,28.3,'line 5'),(31,35,'logo')):
     k=slice(int(a*R),int(b*R));print(n,'voice',db(vs[k]*1.6),'music',db((mus*dk)[k]*.30),'effects',db(fx[k]))
 w=wave.open(d+'mix.wav','wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(R);w.writeframes((m*32767).astype('<i2').tobytes())
