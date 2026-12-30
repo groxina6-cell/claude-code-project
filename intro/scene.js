@@ -16,10 +16,10 @@ export const SLIDES=[
  {bg:INK,pill:'طموحي',  up:'طموحي',h:['محتوى عربي','ينافس','*العالم'],z:160,art:'globe'},
  {bg:PG, pill:'أهدافي', h:['وش','*أهدافي؟'],z:160,lh:1.36,uy:.56,art:'goals',list:['أتعلم شي جديد كل يوم','أطوّر شغلي مع كل عمل','أبني مشروعي الخاص']},
  {bg:RED,pill:'الختام', h:['والجاي','*أقوى'],z:220,lh:1.42,sub:'تابعوني وخلّونا نبدأ',art:'end'}];
-const SW=.5;
+const SW=.5;let GOALS=[];
 export const moving=t=>SLIDES.some(s=>s.a&&t>s.a-SW/2-.04&&t<s.a+SW/2+.04);
 let g;
-export async function init(){const q=await(await fetch('/intro/cues.json')).json();SLIDES.forEach((s,i)=>s.a=q.cuts[i]);END=q.end;for(const w of[700,900])document.fonts.add(await new FontFace('Cairo',`url(/out/intro/Cairo-${w}.ttf)`,{weight:w}).load());await artInit()}
+export async function init(){const q=await(await fetch('/intro/cues.json')).json();SLIDES.forEach((s,i)=>{s.a=q.cuts[i];s.d=q.lines[i];s.sd=q.sub[i]});GOALS=q.goals;END=q.end;for(const w of[700,900])document.fonts.add(await new FontFace('Cairo',`url(/out/intro/Cairo-${w}.ttf)`,{weight:w}).load());await artInit()}
 const font=(w,s)=>{g.font=`${w} ${s}px Cairo`;g.direction='rtl';g.textBaseline='alphabetic'};
 const tx=(s,x,y,z,c,al='right',w=700)=>{font(w,z);g.textAlign=al;g.fillStyle=c;g.fillText(s,x,y)};
 const rr=(x,y,w,h,r,c)=>{if(w<=0||h<=0)return;g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,Math.min(r,w/2,h/2));g.fill()};
@@ -64,15 +64,15 @@ const ART={
   for(let i=0;i<8;i++){const a=((i/8+u*.06)%1)*Math.PI,k=Math.cos(a);g.beginPath();g.ellipse(X,Y,Math.abs(k)*r,r,0,k>0?-Math.PI/2:Math.PI/2,k>0?Math.PI/2:Math.PI*1.5);g.stroke()}for(const q of[-.6,-.3,0,.3,.6]){const w=Math.sqrt(1-q*q)*r;g.beginPath();g.moveTo(X-w,Y+q*r);g.lineTo(X+w,Y+q*r);g.stroke()}g.restore();
   g.strokeStyle='#5a564e';g.lineWidth=5;g.beginPath();g.arc(X,Y,r,0,7);g.stroke();
   const o=[X+20,Y+30],D=[[-210,-120],[190,-150],[-150,170],[215,110],[-20,-235]];D.forEach(([dx,dy],i)=>{const p=io(P(u,.9+i*.16,.6));if(!p)return;const x=X+dx,y=Y+dy,mx=(o[0]+x)/2,my=(o[1]+y)/2-110;g.strokeStyle=YEL;g.lineWidth=7;g.lineCap='round';g.beginPath();for(let k=0;k<=30*p;k++){const q=k/30,a=(1-q)**2,b=2*q*(1-q),c=q*q;const px=a*o[0]+b*mx+c*x,py=a*o[1]+b*my+c*y;k?g.lineTo(px,py):g.moveTo(px,py)}g.stroke();disc(x,y,17*back(P(u,1.45+i*.16,.3)),PG)});disc(...o,(26+4*Math.sin(u*7))*back(P(u,.75,.3)),RED)},
- goals(u,s){s.list.forEach((q,i)=>{const p=out(P(u,.45+i*.4,.5)),y=960+i*240;if(!p)return;g.save();g.globalAlpha=cl(p*2);g.translate((1-p)*-240,0);sh(30,12,.1);rr(L,y,R-L,200,40,'#fff');ns();disc(R-104,y+100,60,[RED,INK,YEL][i]);const k=P(u,.8+i*.4,.3);if(k){g.strokeStyle='#fff';g.lineWidth=14;g.lineCap=g.lineJoin='round';g.beginPath();const a=[R-132,y+102],b=[R-112,y+124],c=[R-76,y+80];g.moveTo(...a);const m=cl(k*2),n=cl(k*2-1);g.lineTo(mix(a[0],b[0],m),mix(a[1],b[1],m));if(n)g.lineTo(mix(b[0],c[0],n),mix(b[1],c[1],n));g.stroke()}tx(q,R-196,y+118,52,INK);g.restore()})},
+ goals(u,s){s.list.forEach((q,i)=>{const p=out(P(u,GOALS[i],.5)),y=960+i*240;if(!p)return;g.save();g.globalAlpha=cl(p*2);g.translate((1-p)*-240,0);sh(30,12,.1);rr(L,y,R-L,200,40,'#fff');ns();disc(R-104,y+100,60,[RED,INK,YEL][i]);const k=P(u,GOALS[i]+.4,.3);if(k){g.strokeStyle='#fff';g.lineWidth=14;g.lineCap=g.lineJoin='round';g.beginPath();const a=[R-132,y+102],b=[R-112,y+124],c=[R-76,y+80];g.moveTo(...a);const m=cl(k*2),n=cl(k*2-1);g.lineTo(mix(a[0],b[0],m),mix(a[1],b[1],m));if(n)g.lineTo(mix(b[0],c[0],n),mix(b[1],c[1],n));g.stroke()}tx(q,R-196,y+118,52,INK);g.restore()})},
  end(u){for(let i=0;i<3;i++){const p=out(P(u,.15+i*.08,.8));g.save();g.globalAlpha=.9;g.strokeStyle=['#fff','#ff8a7f','#f2574e','#ee433a'][i];g.lineWidth=10;g.beginPath();g.arc(540,1500,(165+i*70+Math.sin(u*3-i)*8)*p,0,7);g.stroke();g.restore()}const k=back(P(u,.3,.5))*(1+.04*Math.sin(u*6.5));disc(540,1500,130*k,INK);if(k>0)tri(548,1500,92*k,'#fff')}};
 function slide(i,t){const s=SLIDES[i],u=t-s.a+(i?.12:0),c=col(s);g.fillStyle=s.bg;g.fillRect(0,0,W,H);
  g.save();g.beginPath();g.rect(0,0,W,H);g.clip();ART[s.art](u,s);g.restore();
  // brand bar
  tx(AR(i+1)+' / '+AR(SLIDES.length),L,246,38,c.m,'left');font(700,38);const pw=g.measureText(s.pill).width+60;rr(R-pw,196,pw,74,37,c.t);tx(s.pill,R-30,247,38,s.bg);
- const imp=.12+(s.h.length-1)*.2+.2,ik=u>imp?Math.exp(-(u-imp)*9)*(1-P(u,imp,.6)):0;g.save();g.translate(Math.sin(u*70)*16*ik,Math.cos(u*83)*13*ik);g.translate(R,620);g.scale(1+.05*ik,1+.05*ik);g.translate(-R,-620);let y=s.up?500:360+s.z*.55+(s.dy||0);if(s.up){g.save();g.globalAlpha=P(u,.1,.3);tx(s.up,R,366,46,c.m);g.restore();y=440+s.z*.85}
- font(900,s.z);const Z=s.z*Math.min(1,...s.h.map(q=>(R-L)/g.measureText(q.replace('*','')).width));s.h.forEach((ln,k)=>{const hi=ln[0]=='*',w=hi?ln.slice(1):ln,d=.12+k*.2,p=P(u,d,.45);font(900,Z);const tw=g.measureText(w).width;if(hi)burst(R-tw/2,y-Z*.3,P(u,imp-.05,.95),[c.t,c.hi,s.bg==YEL?'#fff':s.bg==RED?YEL:RED]);if(p>0){g.save();g.beginPath();g.rect(0,y-s.z*1.12,W,s.z*1.62);g.clip();tx(w,R,y+(1-back(p))*s.z*1.4,Z,hi?c.hi:c.t,'right',900);g.restore()}if(hi){under(R-tw,R,y+s.z*(s.uy||.42),io(P(u,d+.4,.45)),c.hi)}y+=s.z*(s.lh||1.2)});
- if(s.sub){g.save();g.globalAlpha=P(u,.75,.35);tx(s.sub,R,y+s.z*.02+40,54,c.t);g.restore()}g.restore()}
+ const imp=s.d.at(-1)+.2,ik=u>imp?Math.exp(-(u-imp)*9)*(1-P(u,imp,.6)):0;g.save();g.translate(Math.sin(u*70)*16*ik,Math.cos(u*83)*13*ik);g.translate(R,620);g.scale(1+.05*ik,1+.05*ik);g.translate(-R,-620);let y=s.up?500:360+s.z*.55+(s.dy||0);if(s.up){g.save();g.globalAlpha=P(u,.1,.3);tx(s.up,R,366,46,c.m);g.restore();y=440+s.z*.85}
+ font(900,s.z);const Z=s.z*Math.min(1,...s.h.map(q=>(R-L)/g.measureText(q.replace('*','')).width));s.h.forEach((ln,k)=>{const hi=ln[0]=='*',w=hi?ln.slice(1):ln,d=s.d[k],p=P(u,d,.45);font(900,Z);const tw=g.measureText(w).width;if(hi)burst(R-tw/2,y-Z*.3,P(u,imp-.05,.95),[c.t,c.hi,s.bg==YEL?'#fff':s.bg==RED?YEL:RED]);if(p>0){g.save();g.beginPath();g.rect(0,y-s.z*1.12,W,s.z*1.62);g.clip();tx(w,R,y+(1-back(p))*s.z*1.4,Z,hi?c.hi:c.t,'right',900);g.restore()}if(hi){under(R-tw,R,y+s.z*(s.uy||.42),io(P(u,d+.4,.45)),c.hi)}y+=s.z*(s.lh||1.2)});
+ if(s.sub){g.save();g.globalAlpha=P(u,s.sd,.35);tx(s.sub,R,y+s.z*.02+40,54,c.t);g.restore()}g.restore()}
 export function draw(ctx,t){g=ctx;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;let i=SLIDES.length-1;while(i&&t<SLIDES[i].a-SW/2)i--;
  const p=i?io(P(t,SLIDES[i].a-SW/2,SW)):1;
  // next page enters from the left, like swiping an Arabic carousel
