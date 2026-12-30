@@ -14,7 +14,7 @@ export function world(scene,mirror){
  const u={dz:{value:0},sun:{value:SUN},t:{value:0},kB:{value:0},vd:{value:new T.Vector3(0,0,-1)}};
  const dome=new T.Mesh(new T.SphereGeometry(90,48,32),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:u,vertexShader:`varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:N+SKY+`uniform float dz,t,kB;uniform vec3 sun,vd;varying vec3 d;void main(){vec3 v=normalize(d);vec3 c;
-   if(dz>.5){c=sky(v,sun);float k=dot(v,sun);c+=vec3(26.,15.,6.)*smoothstep(.99915,.99945,k);float cl=fb(vec2(v.x*2.6+v.z*1.7+t*.004,v.y*22.))*smoothstep(.03,.12,v.y)*smoothstep(.5,.18,v.y);c+=vec3(1.1,.42,.2)*smoothstep(.5,.8,cl)*.55*(.4+max(k,0.));}
+   if(dz>.5){c=sky(v,sun);float k=dot(v,sun);c+=vec3(26.,15.,6.)*smoothstep(.99915,.99945,k);float cl=fb(vec2(v.x*2.6+v.z*1.7+t*.004,v.y*22.))*smoothstep(.03,.12,v.y)*(1.-smoothstep(.18,.5,v.y));c+=vec3(1.1,.42,.2)*smoothstep(.5,.8,cl)*.55*(.4+max(k,0.));}
    else{float g=exp(-pow(length(vec2(acos(clamp(dot(normalize(v.xz+1e-4),vd.xz),-1.,1.)),(v.y-.03)*1.15))*4.6,2.));c=vec3(.006,.0035,.0025)+vec3(.34,.125,.034)*g*kB;}
    gl_FragColor=vec4(c,1.);`+TM+`}`}));dome.layers.enable(1);dome.renderOrder=-10;scene.add(dome);
  const vw={value:0};
@@ -32,7 +32,7 @@ export function world(scene,mirror){
    vec3 r=vec3(0.);for(int i=0;i<9;i++){vec2 o=vec2(float(i%3)-1.,float(i/3)-1.)*vec2(.0030,.0034);r+=min(textureLod(mir,q+o,1.2).rgb,vec3(8.));}r/=9.;
    vec2 b=abs(p.xz)-vec2(.70,.26);float ds=length(max(b,0.));float ao=smoothstep(0.,.42,ds);
    vec3 c=vec3(.050,.027,.014)*(.35+.65*fb(p.xz*9.))*lit*mix(.25,1.,ao)+r*f*mix(.75,1.,ao);
-   vec2 a=normalize(-sun.xz);vec2 v=p.xz;float al=dot(v,a),ac=dot(v,vec2(-a.y,a.x));float ca=smoothstep(.1,.5,al)*smoothstep(1.9,.4,al)*smoothstep(.75,.0,abs(ac))*(.45+.9*fb(vec2(ac*7.,al*3.)));c+=vec3(1.25,.45,.08)*ca*dz*.65;
+   vec2 a=normalize(-sun.xz);vec2 v=p.xz;float al=dot(v,a),ac=dot(v,vec2(-a.y,a.x));float ca=smoothstep(.1,.5,al)*(1.-smoothstep(.4,1.9,al))*(1.-smoothstep(.0,.75,abs(ac)))*(.45+.9*fb(vec2(ac*7.,al*3.)));c+=vec3(1.25,.45,.08)*ca*dz*.65;
    gl_FragColor=vec4(c,1.);`+TM+`}`}));top.rotation.x=-Math.PI/2;ped.add(top);
  // studio floor
  const flo=new T.Mesh(new T.CircleGeometry(60,64),new T.ShaderMaterial({uniforms:{kB:u.kB,vd:u.vd,kL:{value:0},kR:{value:0}},vertexShader:`varying vec3 p;void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
@@ -46,7 +46,7 @@ export function world(scene,mirror){
    float fa=exp(-D*.045);float w=p.x*5.2+p.z*8.+fb(p.xz*.55)*9.;float rp=cos(w)*.17*fa;m=normalize(m+vec3(.55,0.,.85)*rp+vec3(ns(p.xz*46.)-.5,0.,ns(p.zx*46.)-.5)*.22*fa);
    float l=max(dot(m,normalize(sun+vec3(0.,.16,0.))),0.);vec3 al=vec3(.70,.32,.14);vec3 c=al*(vec3(2.3,1.0,.36)*l+vec3(.20,.105,.13)+vec3(.24,.10,.05)*max(m.y,0.));
    float gl=pow(max(dot(reflect(v,m),sun),0.),18.);c+=vec3(1.5,.75,.3)*gl*.30;c+=vec3(3.,1.9,.9)*step(.9965,h2(floor(p.xz*90.)))*fa*l*1.4;
-   vec2 a=normalize(-sun.xz);float al2=dot(p.xz,a),ac=abs(dot(p.xz,vec2(-a.y,a.x)));float sh=smoothstep(1.95,1.5,ac)*smoothstep(.0,1.2,al2)*smoothstep(9.,2.,al2);c*=1.-.62*sh;
+   vec2 a=normalize(-sun.xz);float al2=dot(p.xz,a),ac=abs(dot(p.xz,vec2(-a.y,a.x)));float sh=(1.-smoothstep(1.5,1.95,ac))*smoothstep(.0,1.2,al2)*(1.-smoothstep(2.,9.,al2));c*=1.-.62*sh;
    vec3 hz=sky(normalize(vec3(v.x,.015,v.z)),sun);c=mix(hz*.92,c,exp(-max(D-9.,0.)*.021));gl_FragColor=vec4(c,1.);`+TM+`}`}));dune.layers.enable(1);dune.frustumCulled=false;scene.add(dune);
  let dz=0;
  return{view(c,on){vw.value=on?1:0;const e=c.matrixWorld.elements;u.vd.value.set(-e[8],0,-e[10]).normalize()},ground(v){ped.visible=v;flo.visible=v&&!dz;dune.visible=v&&!!dz},

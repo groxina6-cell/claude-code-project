@@ -2,7 +2,9 @@
 import numpy as np, wave, sys
 R=48000;D=31.5;N=int(R*D);t=np.arange(N)/R;rng=np.random.default_rng(4);d='out/perfume/'
 def rd(p):
-    w=wave.open(p);x=np.frombuffer(w.readframes(w.getnframes()),'<i2')/32768;return x.reshape(-1,w.getnchannels()).mean(1)
+    w=wave.open(p)
+    if(w.getframerate(),w.getsampwidth())!=(R,2):raise SystemExit(f'{p}: needs 16-bit {R} Hz audio, got {8*w.getsampwidth()}-bit {w.getframerate()} Hz')
+    x=np.frombuffer(w.readframes(w.getnframes()),'<i2')/32768;return x.reshape(-1,w.getnchannels()).mean(1)
 def flt(x,lo=0,hi=20000):
     X=np.fft.rfft(x);f=np.fft.rfftfreq(len(x),1/R);return np.fft.irfft(X/(1+(f/hi)**6)*(1-1/(1+(f/max(lo,1e-3))**4) if lo else 1),len(x))
 S=lambda a,x:np.clip((x-a[0])/(a[1]-a[0]),0,1)**2*(3-2*np.clip((x-a[0])/(a[1]-a[0]),0,1))
@@ -53,7 +55,9 @@ for i in range(8):put(fx,flt(rng.standard_normal(1400),1400,7000)*np.exp(-np.ara
 put(fx,np.sin(2*np.pi*1250*u)*np.exp(-u*80),29.08,.14)
 for i,n in enumerate([74,78,81,86]):bell(n,29.45+i*.07,.05,i*.3-.45)
 boom(29.45,.42)
-sp=rd(d+'spray.wav');k=int(np.argmax(np.abs(sp)>.02));sp=sp[k:];put(fx,sp/np.abs(sp).max(),15.98,.62,.15);put(fx,flt(rng.standard_normal(int(1.5*R)),3500,14000)*(S((0,.05),np.arange(int(1.5*R))/R)*(1-S((.9,1.5),np.arange(int(1.5*R))/R))),16.03,.13,.3)
+sp=rd(d+'spray.wav')
+if np.abs(sp).max(initial=0)<=.02:raise SystemExit(d+'spray.wav is silent')
+k=int(np.argmax(np.abs(sp)>.02));sp=sp[k:];put(fx,sp/np.abs(sp).max(),15.98,.62,.15);put(fx,flt(rng.standard_normal(int(1.5*R)),3500,14000)*(S((0,.05),np.arange(int(1.5*R))/R)*(1-S((.9,1.5),np.arange(int(1.5*R))/R))),16.03,.13,.3)
 # hall
 L=int(2.8*R);e=np.exp(-np.arange(L)/R*2.3);F=lambda x,h:np.fft.irfft(np.fft.rfft(x,N+L)*np.fft.rfft(h,N+L),N+L)[:N]
 ir=[flt(rng.standard_normal(L),200,5200)*e for _ in(0,1)];ir=[h/np.sqrt((h**2).sum()) for h in ir]
@@ -65,7 +69,8 @@ for a,b,at in((.15,2.35,1.14),(3.02,5.6,4.57),(6.28,7.3,7.87),(7.76,12.2,10.29),
     x*={12.86:1.5,6.28:1.35}.get(a,1)
     i=int(at*R);vo[i:i+len(x)]+=x
 vo=flt(vo,85,15000)+.25*flt(vo,90,240);vs=np.c_[vo,vo]+.10*np.c_[F(vo,ir[0]),F(vo,ir[1])]
-en=np.convolve(np.abs(vo),np.ones(9600)/9600,'same');dk=(1-.55*np.clip(en/.035,0,1))[:,None]
+c=np.cumsum(np.pad(np.abs(vo),(4801,4799)));en=(c[9600:]-c[:-9600])/9600 # 0.2 s moving average
+dk=(1-.55*np.clip(en/.035,0,1))[:,None]
 m=mus*dk*.55+fx*(1-.25*np.clip(en/.035,0,1))[:,None]+vs*1.6
 m*=(1-S((30.6,31.5),t))[:,None];m=np.tanh(m*1.1);m*=.93/np.abs(m).max()
 db=lambda x:round(20*np.log10(np.sqrt((x**2).mean())+1e-9),1);act=en>.02;print('while speaking: voice',db(vs[act]),'music',db((mus*dk)[act]),'effects',db(fx[act]),'| all',db(m))

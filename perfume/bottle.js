@@ -16,11 +16,11 @@ export function bottle(scene,env){
   void main(){vec3 N=normalize(n),I=normalize(p-cameraPosition),r=refract(I,N,1./1.36);
    vec3 o=p;float len=0.;vec3 tint=vec3(1.);vec3 dir=r;float tube=0.;
    for(int b=0;b<3;b++){float t=1e3;vec3 m=vec3(0.);for(int i=0;i<10;i++){float dn=dot(dir,P[i].xyz);if(dn>1e-4){float s=(P[i].w-dot(o,P[i].xyz))/dn;if(s<t){t=s;m=P[i].xyz;}}}
-    t=max(t,0.);vec2 od=o.xz,dd=dir.xz;float a=dot(dd,dd),s=clamp(-dot(od,dd)/max(a,1e-5),0.,t);vec2 cl=od+dd*s;float q=length(cl);tube=max(tube,smoothstep(.036,.030,q)*(.35+.65*smoothstep(.012,.032,q)));
+    t=max(t,0.);vec2 od=o.xz,dd=dir.xz;float a=dot(dd,dd),s=clamp(-dot(od,dd)/max(a,1e-5),0.,t);vec2 cl=od+dd*s;float q=length(cl);tube=max(tube,(1.-smoothstep(.030,.036,q))*(.35+.65*smoothstep(.012,.032,q)));
     len+=t;o+=dir*t;vec3 k=refract(dir,-m,1.36);if(dot(k,k)>.01){dir=k;break;}dir=reflect(dir,-m);o+=dir*1e-3;}
    vec3 ab=vec3(.30,1.55,3.9);vec3 c=E(dir,1.5)*exp(-ab*len*1.05);
    vec3 g=E(dir,5.)+E(vec3(0.,1.,0.),6.)*.4+E(-I,6.)*.25;c+=g*vec3(1.,.30,.045)*(1.-exp(-len*.9))*.26;
-   c+=vec3(1.,.27,.03)*lit*(.03+.10*smoothstep(1.7,.3,p.y));
+   c+=vec3(1.,.27,.03)*lit*(.03+.10*(1.-smoothstep(.3,1.7,p.y)));
    c*=mix(.62,1.18,smoothstep(.3,1.75,p.y));c=mix(c,c*vec3(.55,.5,.45)+g*.10,tube);
    float f=pow(1.-max(dot(-I,N),0.),4.);c+=E(reflect(I,N),2.)*(.03+.35*f);
    gl_FragColor=vec4(c,1.);
@@ -31,7 +31,7 @@ export function bottle(scene,env){
  const rim=new T.Mesh(glass.geometry,new T.ShaderMaterial({transparent:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-8,depthWrite:false,blending:T.AdditiveBlending,uniforms:{env:{value:env},P:{value:planes}},
   vertexShader:`varying vec3 p,n;void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;n=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader:`uniform samplerCube env;uniform vec4 P[10];varying vec3 p,n;vec3 E(vec3 d,float l){return min(textureLod(env,vec3(-d.x,d.yz),l).rgb,vec3(2.2));}
-  void main(){vec3 N=normalize(n),I=normalize(p-cameraPosition);float m=0.;for(int i=0;i<10;i++)m=max(m,dot(N,P[i].xyz));float ed=smoothstep(.9995,.97,m),f=pow(1.-abs(dot(I,N)),4.);
+  void main(){vec3 N=normalize(n),I=normalize(p-cameraPosition);float m=0.;for(int i=0;i<10;i++)m=max(m,dot(N,P[i].xyz));float ed=(1.-smoothstep(.97,.9995,m)),f=pow(1.-abs(dot(I,N)),4.);
    vec3 c=E(reflect(I,N),1.5)*(.07+.4*f+.28*ed)+(E(N,5.)+E(vec3(0.,1.,0.),6.))*ed*.16;gl_FragColor=vec4(c,1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
