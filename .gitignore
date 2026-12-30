@@ -10,4 +10,5 @@ final/
 .env.*
 *.pem
 *.key
-.claude/
+.claude/*
+!.claude/skills/

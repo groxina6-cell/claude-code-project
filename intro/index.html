@@ -1,0 +1,3 @@
+<!doctype html><body><canvas id=c width=1080 height=1920></canvas><script type=module>
+import * as M from './scene.js';await M.init();const c=document.getElementById('c').getContext('2d'),b=document.createElement('canvas');b.width=1080;b.height=1920;const s=b.getContext('2d');
+window.frame=async f=>{const t=f/M.FPS,N=M.moving(t)?12:1;for(let k=0;k<N;k++){M.draw(s,t+k/N*.6/M.FPS);c.globalAlpha=1/(k+1);c.drawImage(b,0,0)}return c.canvas.toDataURL('image/jpeg',.95)};window.ready=1</script>
