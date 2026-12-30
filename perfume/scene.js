@@ -23,8 +23,8 @@ export async function init(){
  // 4-10.2  studio lights switch on, first full orbit
  set({th:-30,r:12.2,y:1.9,ty:1.2,kL:0,sweep:0},4);k({kB:1},4.02,.12,'power4.out');k({kL:1.5},4.5,.12,'power4.out');k({kR:1.5},4.98,.12,'power4.out');k({kT:1.3},5.46,.16,'power4.out');
  k({th:360},4,6.2,'sine.inOut');k({r:10.2},4,6.2,'sine.inOut');
- // 10.2-14.6  second orbit, close: from the base up to the cap
- set({th:-150,r:5.6,y:.4,ty:.35},10.2);k({th:214},10.2,4.4,'sine.inOut');k({y:3.1,ty:1.42,r:7.5},10.4,4.2,'sine.inOut');
+ // 10.2-14.6  second move, close: half a turn from the base up to the cap
+ set({th:24,r:5.6,y:.4,ty:.35},10.2);k({th:214},10.2,4.4,'sine.inOut');k({y:3.1,ty:1.42,r:7.5},10.4,4.2,'sine.inOut');
  // 14.6-19.6  cap off, press, spray
  set({th:-24,r:10.2,y:2.1,ty:1.7,pan:.2},14.6);k({th:-6,r:9.8,pan:.45},14.6,5,'sine.out');k({cap:1},14.72,.8,'power2.inOut');k({press:1},16.0,.14,'power3.out');k({press:0},17.2,.4,'power2.out');k({kB:.75,kT:.8},15.6,.6);k({kB:1.5,kL:2},16.0,1.2);
  // 19.5-26  the scent opens into the desert: third orbit
