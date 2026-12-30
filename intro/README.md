@@ -1,0 +1,9 @@
+# Intro reel
+Vertical 1080x1920, 26 s. All the words are in `SLIDES` at the top of `scene.js`.
+
+    mkdir -p out/intro final      # put Cairo-700.ttf and Cairo-900.ttf (Google Fonts) in out/intro
+    python3 intro/audio.py
+    node render.mjs /intro/index.html out/intro/f 0-791 4 1080x1920
+    ffmpeg -framerate 30 -i out/intro/f/%04d.jpg -i out/intro/track.wav -af loudnorm=I=-15:TP=-1.5 -c:v libx264 -crf 17 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest final/intro.mp4
+
+The design rules come from the `arabic-brand-carousel` skill in `.claude/skills`, from https://github.com/saoudphotos/arabic-brand-carousel
