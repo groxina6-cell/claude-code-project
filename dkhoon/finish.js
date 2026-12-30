@@ -47,5 +47,5 @@ function spray(g,t){const f=Math.round(t*24),F=MIST[f];if(!F)return;g.save();for
 let PUFF;const mkPuff=(()=>{const c=cv(256,256),x=c.getContext('2d');let s=21;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<70;i++){const a=r()*6.28,R=Math.sqrt(r())*74,z=18+r()*44,X=128+Math.cos(a)*R,Y=128+Math.sin(a)*R,q=x.createRadialGradient(X,Y,0,X,Y,z);q.addColorStop(0,'rgba(255,232,200,.13)');q.addColorStop(1,'rgba(255,226,186,0)');x.fillStyle=q;x.fillRect(0,0,256,256)}return c});
 export function overlay(g,t,f){spray(g,t);haze(g,t);
  let v=g.createRadialGradient(540,960,620,540,960,1240);v.addColorStop(0,'rgba(24,6,8,0)');v.addColorStop(1,'rgba(24,6,8,.6)');g.fillStyle=v;g.fillRect(0,0,W,H);
- for(const c of CUES)line(g,t,c.w,c.y,c.s,c);
+ for(const c of CUES)line(g,t,c.w,c.y+(c.vy||0)*(t-c.w[0][1]),c.s,c) /* vy: px a second, to stay with the moving glass */;
  card(g,t);ending(g,t);sign(g,t);g.globalAlpha=1;g.drawImage(grain[f%3],0,0,W,H);const k=Math.max(1-P(t,0,.4),P(t,35.45,.5));if(k>0){g.fillStyle=`rgba(0,0,0,${k})`;g.fillRect(0,0,W,H)}}
