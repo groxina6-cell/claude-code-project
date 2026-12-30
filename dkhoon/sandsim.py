@@ -22,7 +22,7 @@ def make(i,noise,fbm):
     rad=np.where(u(n)<.40,.0016,.0040)*np.exp(r.normal(0,.40,n));   # dust and grains
     return P,V,b,rad,slow
 def run(i,ground,noise,fbm):
-    d=DIR+f'{i}/';f0,f1=round(CUT[i]*FPS),round((CUT[i+1] if i<7 else 30.6)*FPS)
+    d=DIR+f'{i}/';f0,f1=(int(np.ceil(c*FPS-1e-6)) for c in(CUT[i],CUT[i+1] if i<7 else 30.6))
     if os.path.exists(d+'done'):return
     os.makedirs(d,exist_ok=True);P,V,b,rad,slow=make(i,noise,fbm);k=G/(95*(rad/.0045)**1.1);alive=np.zeros(len(P),bool);rest=np.zeros(len(P),bool);dt=slow/FPS/3;t=0.;wind=np.array([[26.,0,0]]) if i not in(4,5) else np.array([[5.,0,0]])
     pre=0 if i in(4,5) else 40   # let the wind fill the frame before the cut
