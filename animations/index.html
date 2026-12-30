@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>معرض مكتبات الحركة</title>
+<meta name="claude:search" content="صفحة عربية تعرض 18 مكتبة أنيميشن للويب، كل وحدة شغالة قدامك في مربع مع وصف قصير وسطر كود وزر إعادة. Arabic live gallery of 18 JavaScript animation libraries such as GSAP, Motion, Three.js and PixiJS, on a yellow ground with black stages.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;700&display=swap">
+<style>/*ANIMATE_CSS*/</style><style>/*SPLITTING_CSS*/</style>
+<style>
+:root{color-scheme:light;--y:#ffcb1f;--k:#17130d;--r:#ff4a2e;--w:#fff8e4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--y);color:var(--k);font:16px/1.6 Alexandria,"Noto Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+header,main{max-width:1240px;margin:auto;padding:clamp(24px,4vw,48px) max(4vw,16px) 0}
+main{padding-top:24px;padding-bottom:64px;display:grid;gap:32px 20px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.2;margin:0 0 8px}
+header p{margin:0;max-width:60ch}
+article{display:flex;flex-direction:column}
+.stage{position:relative;height:220px;background:var(--k);color:var(--w);overflow:hidden;border-radius:6px;display:grid;place-items:center;direction:ltr}
+.stage canvas{display:block}
+.top{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+h2{font-size:21px;margin:0}
+article p{margin:0 0 8px;flex:1}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 14px;border:2px solid var(--k);border-radius:6px;background:none;color:inherit;cursor:pointer}
+button:hover{background:var(--k);color:var(--y)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--r);outline-offset:3px}
+code{display:block;direction:ltr;text-align:left;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;background:var(--w);padding:8px 10px;border-radius:6px;overflow-wrap:anywhere}
+.box{width:56px;height:56px;background:var(--y);border-radius:8px}
+.row{display:flex;gap:12px}
+.dots{display:grid;grid-template-columns:repeat(9,14px);gap:8px}.dots i{width:14px;height:14px;border-radius:50%;background:var(--y)}
+.word{font-size:30px;font-weight:700;direction:rtl;text-align:center}
+.split .word{display:inline-block;animation:up .7s both cubic-bezier(.2,1.4,.4,1);animation-delay:calc(var(--word-index)*160ms)}
+@keyframes up{from{transform:translateY(60px) rotate(12deg);opacity:0}}
+.list{display:grid;grid-template-columns:repeat(4,48px);gap:10px}.list b{height:48px;display:grid;place-items:center;border-radius:8px;background:var(--y);color:var(--k)}.list b:nth-child(3n){background:var(--r)}
+.scroller{position:absolute;inset:0;overflow:auto;direction:rtl}.scroller div>*{height:110px;display:grid;place-items:center;font-size:24px;font-weight:700}.scroller div>:nth-child(odd){background:var(--r)}
+.pg{width:300px;height:220px;display:grid;place-content:center;gap:12px;text-align:center;direction:rtl}.pg a{color:inherit;font-weight:700;padding:10px}
+</style></head><body>
+<header><h1>١٨ مكتبة حركة، كلها شغّالة هنا</h1>
+<p>كل مربع أسود تشغّله المكتبة المكتوبة تحته. اضغط «إعادة» عشان تشوف الحركة من أولها، وخذ سطر الكود لمشروعك.</p></header>
+<main id="grid"></main>
+<script type="module">/*BUNDLE*/</script>
+</body></html>
