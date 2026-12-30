@@ -1,5 +1,5 @@
 # python3 intro/audio.py -> out/intro/track.wav : nature sounds (birds, stream, breeze) and light effects, synthesised. No music.
-# out/intro/voice.mp3, when present, is cut into the `voice` pieces of cues.json ([from, to, place at] in seconds) and the nature bed dips under it.
+# out/intro/voice.mp3, when present, is cut into the `voice` pieces of cues.json ([from, to, place at] in seconds) and the nature bed stays low under it for whole phrases.
 import json,os,subprocess,numpy as np,wave
 C=json.load(open('intro/cues.json'));SR=48000;D=C['end'];CUTS=C['cuts'];N=int(SR*D);R=np.random.default_rng(5);na=np.zeros((N+SR*3,2));fx=na.copy()
 def add(b,x,t,g=1,pan=0):
@@ -32,14 +32,17 @@ for i,t in enumerate(CUTS):
     add(fx,thud(),t+C['lines'][i][-1]+.2-(.12 if i else 0),.42)   # lands with the highlighted word
 add(fx,wings(),.7,.22,.3);a=CUTS
 for t,f in((a[1]+.35,560),(a[1]+1.25,760),(a[1]+1.75,900),(a[2]+.8,620),(a[2]+1.33,1050),(a[3]+.28,500),(a[3]+.53,600),(a[3]+.83,700),(a[4]+.68,560),(a[4]+1.2,620),(a[4]+1.72,700),(a[4]+2.24,780),*((a[6]+g,560+90*i) for i,g in enumerate(C['goals'])),(a[7]+.25,620)): add(fx,drop(f),t,.15,R.uniform(-.4,.4))
-L=int(.9*SR);e=np.exp(-u(.9)*6);n=1<<int(np.ceil(np.log2(M+L)));m=na+fx
+L=int(.9*SR);e=np.exp(-u(.9)*6);n=1<<int(np.ceil(np.log2(M+L)))
 for c in(0,1):
-    ir=R.standard_normal(L)*e;ir/=np.sqrt((ir**2).sum());m[:,c]+=np.fft.irfft(np.fft.rfft(m[:,c],n)*np.fft.rfft(ir,n),n)[:M]*.25
-m=m[:N];V='out/intro/voice.mp3'
+    ir=R.standard_normal(L)*e;ir/=np.sqrt((ir**2).sum())
+    for b in(na,fx):b[:,c]+=np.fft.irfft(np.fft.rfft(b[:,c],n)*np.fft.rfft(ir,n),n)[:M]*.25
+na=na[:N]*.45;fx=fx[:N]*.8;m=na+fx;V='out/intro/voice.mp3'
 if os.path.exists(V):
-    x=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',V,'-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout,np.float32).astype(float);v=x;x=np.zeros(N);f=int(.012*SR)
+    x=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',V,'-af','highpass=f=85,equalizer=f=280:t=q:w=1:g=-2,equalizer=f=3200:t=q:w=.9:g=3,acompressor=threshold=.1:ratio=2.5:attack=8:release=120','-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout,np.float32).astype(float);v=x;x=np.zeros(N);f=int(.012*SR)
     for s,e,p in C['voice']:
         q=v[int(s*SR):int(e*SR)].copy();q[:f]*=np.linspace(0,1,f);q[-f:]*=np.linspace(1,0,f);i=int(p*SR);x[i:i+len(q)]+=q
-    x*=.16/np.sqrt((x[np.abs(x)>.02]**2).mean());w=int(.12*SR);en=np.convolve(np.abs(x),np.ones(w)/w,'same');m=m*(1-.62*np.clip(en/.05,0,1))[:,None]+x[:,None]
+    x*=.16/np.sqrt((x[np.abs(x)>.02]**2).mean());# duck by phrase, not by word: hold over the short pauses, then ease in and out
+    h=SR//100;on=np.abs(x[:N//h*h]).reshape(-1,h).max(1)>.02;on=np.convolve(on,np.ones(71),'same')>0;k=np.hanning(43);en=np.convolve(on,k/k.sum(),'same');en=np.interp(np.arange(N)/h,np.arange(len(en))+.5,en)[:,None]
+    m=na*(1-.72*en)+fx*(1-.5*en)+x[:,None]
 m=np.tanh(m*1.1);m*=.85/np.abs(m).max();t=np.arange(N)/SR;m*=np.interp(t,[0,.05,D-.9,D-.02],[0,1,1,0])[:,None]
 os.makedirs('out/intro',exist_ok=True);w=wave.open('out/intro/track.wav','wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((m*32767).astype('<i2').tobytes());print('ok',round(float(20*np.log10(np.sqrt((m**2).mean()))),1),'dB rms, voice',os.path.exists(V))

@@ -2,6 +2,7 @@
 // one highlighted word per headline with a hand-drawn underline. Slides swipe the Arabic way. Only the first name appears.
 // All the words are in SLIDES, the timing is in cues.json.
 import {ytIcon,init as artInit} from '/src/common.js';
+import {K,PAGES,make,put,frame} from './paper.js';
 export const FPS=30;export let END=0;
 const W=1080,H=1920,L=90,R=990,INK='#141414',PG='#f2f0eb',RED='#e8322b',YEL='#f5a61d',D1='#222120';
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),P=(t,a,d)=>cl((t-a)/d),out=p=>1-(1-p)**4,io=p=>p<.5?8*p**4:1-(-2*p+2)**4/2,back=p=>p<=0?0:1+2.4*(p-1)**3+1.4*(p-1)**2,mix=(a,b,k)=>a+(b-a)*k;
@@ -19,7 +20,7 @@ export const SLIDES=[
 const SW=.5;let GOALS=[];
 export const moving=t=>SLIDES.some(s=>s.a&&t>s.a-SW/2-.04&&t<s.a+SW/2+.04);
 let g;
-export async function init(){const q=await(await fetch('/intro/cues.json')).json();SLIDES.forEach((s,i)=>{s.a=q.cuts[i];s.d=q.lines[i];s.sd=q.sub[i]});GOALS=q.goals;END=q.end;for(const w of[700,900])document.fonts.add(await new FontFace('Cairo',`url(/out/intro/Cairo-${w}.ttf)`,{weight:w}).load());await artInit()}
+export async function init(){const q=await(await fetch('/intro/cues.json')).json();SLIDES.forEach((s,i)=>{s.a=q.cuts[i];s.d=q.lines[i];s.sd=q.sub[i]});GOALS=q.goals;END=q.end;for(const w of[700,900])document.fonts.add(await new FontFace('Cairo',`url(/out/intro/Cairo-${w}.ttf)`,{weight:w}).load());await artInit();make()}
 const font=(w,s)=>{g.font=`${w} ${s}px Cairo`;g.direction='rtl';g.textBaseline='alphabetic'};
 const tx=(s,x,y,z,c,al='right',w=700)=>{font(w,z);g.textAlign=al;g.fillStyle=c;g.fillText(s,x,y)};
 const rr=(x,y,w,h,r,c)=>{if(w<=0||h<=0)return;g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,Math.min(r,w/2,h/2));g.fill()};
@@ -67,7 +68,7 @@ const ART={
  goals(u,s){s.list.forEach((q,i)=>{const p=out(P(u,GOALS[i],.5)),y=960+i*240;if(!p)return;g.save();g.globalAlpha=cl(p*2);g.translate((1-p)*-240,0);sh(30,12,.1);rr(L,y,R-L,200,40,'#fff');ns();disc(R-104,y+100,60,[RED,INK,YEL][i]);const k=P(u,GOALS[i]+.4,.3);if(k){g.strokeStyle='#fff';g.lineWidth=14;g.lineCap=g.lineJoin='round';g.beginPath();const a=[R-132,y+102],b=[R-112,y+124],c=[R-76,y+80];g.moveTo(...a);const m=cl(k*2),n=cl(k*2-1);g.lineTo(mix(a[0],b[0],m),mix(a[1],b[1],m));if(n)g.lineTo(mix(b[0],c[0],n),mix(b[1],c[1],n));g.stroke()}tx(q,R-196,y+118,52,INK);g.restore()})},
  end(u){for(let i=0;i<3;i++){const p=out(P(u,.15+i*.08,.8));g.save();g.globalAlpha=.9;g.strokeStyle=['#fff','#ff8a7f','#f2574e','#ee433a'][i];g.lineWidth=10;g.beginPath();g.arc(540,1500,(165+i*70+Math.sin(u*3-i)*8)*p,0,7);g.stroke();g.restore()}const k=back(P(u,.3,.5))*(1+.04*Math.sin(u*6.5));disc(540,1500,130*k,INK);if(k>0)tri(548,1500,92*k,'#fff')}};
 function slide(i,t){const s=SLIDES[i],u=t-s.a+(i?.12:0),c=col(s);g.fillStyle=s.bg;g.fillRect(0,0,W,H);
- g.save();g.beginPath();g.rect(0,0,W,H);g.clip();ART[s.art](u,s);g.restore();
+ g.save();g.beginPath();g.rect(0,0,W,H);g.clip();frame(g,i);put(g,PAGES[i].back,u);ART[s.art](u,s);put(g,PAGES[i].front,u);g.restore();
  // brand bar
  tx(AR(i+1)+' / '+AR(SLIDES.length),L,246,38,c.m,'left');font(700,38);const pw=g.measureText(s.pill).width+60;rr(R-pw,196,pw,74,37,c.t);tx(s.pill,R-30,247,38,s.bg);
  const imp=s.d.at(-1)+.2,ik=u>imp?Math.exp(-(u-imp)*9)*(1-P(u,imp,.6)):0;g.save();g.translate(Math.sin(u*70)*16*ik,Math.cos(u*83)*13*ik);g.translate(R,620);g.scale(1+.05*ik,1+.05*ik);g.translate(-R,-620);let y=s.up?500:360+s.z*.55+(s.dy||0);if(s.up){g.save();g.globalAlpha=P(u,.1,.3);tx(s.up,R,366,46,c.m);g.restore();y=440+s.z*.85}
@@ -77,6 +78,6 @@ export function draw(ctx,t){g=ctx;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;le
  const p=i?io(P(t,SLIDES[i].a-SW/2,SW)):1;
  // next page enters from the left, like swiping an Arabic carousel
  if(p<1){g.save();g.translate(W*p,0);slide(i-1,t);g.restore()}
- g.save();g.translate(-W*(1-p),0);slide(i,t);g.restore();
+ g.save();g.translate(-W*(1-p),0);slide(i,t);g.restore();if(p<1)g.drawImage(K.edge,mix(-130,W+50,p)-78,0);g.drawImage(K.grain,0,0);
  SLIDES.forEach((s,k)=>{const n=SLIDES.length,w=(R-L-(n-1)*12)/n,x=R-(k+1)*w-k*12,e=SLIDES[k+1]?.a??END,q=P(t,s.a,e-s.a),dk=[INK,RED].includes(SLIDES[i].bg);g.fillStyle=dk?'rgba(255,255,255,.28)':'rgba(20,20,20,.18)';g.beginPath();g.roundRect(x,148,w,10,5);g.fill();if(q>0)rr(x+w*(1-q),148,w*q,10,5,dk?'#fff':INK)});
  const f=P(t,END-.35,.35);if(f){g.fillStyle=`rgba(20,20,20,${f})`;g.fillRect(0,0,W,H)}}
