@@ -1,7 +1,7 @@
 # Speaker's own voice (dry, no music) plus light paper and whoosh effects.
 import numpy as np,subprocess,sys
-SR=48000;ST=63.96;N=int(36.24*SR);src=sys.argv[1]
-v=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-ss',str(ST),'-t','36.24','-i',src,'-vn','-ac','2','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout,np.float32).reshape(-1,2).astype(float);v=np.pad(v,((0,max(0,N-len(v))),(0,0)))[:N]
+SR=48000;ST=63.96;N=int(40.96*SR);src=sys.argv[1]
+v=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-ss',str(ST),'-t','40.96','-i',src,'-vn','-ac','2','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout,np.float32).reshape(-1,2).astype(float);v=np.pad(v,((0,max(0,N-len(v))),(0,0)))[:N]
 t=np.arange(N)/SR+ST;v*=(np.interp(t,[64.08,64.16,97.46,97.56,98.03,98.07,98.54,98.68],[0,1,1,0,0,1,1,0]))[:,None]
 rms=np.sqrt((v[np.abs(v).max(1)>.01]**2).mean());v*=10**(-19/20)/rms
 R=np.random.default_rng(3);fx=np.zeros((N,2))
@@ -27,6 +27,9 @@ for a,f in[(68.02,480),(69.12,560),(81.37,480),(81.62,560),(80.12,420)]: add(pop
 for i,a in enumerate([86.45,86.75,87.05,87.35,87.65,87.95,88.2,88.45]): add(pop(620+i*25),a+.05,.075,-.5 if i%2==0 else .5)
 for i,a in enumerate([84.12,84.33,84.54,84.75,84.96,85.17,85.38]): add(bell(.9),a,.085*(1-i/7)**1.3)
 add(whoosh(.45),78.4,.13);add(thud(),92.1,.2);add(thud(1.6),96.72,.3);add(slap(),96.72,.16);add(thud(1.8),98.05,.24)
-m=v+fx;pk=np.abs(m).max();k=.89/pk if pk>.89 else 1;m=np.where(np.abs(m)>.8,np.sign(m)*(.8+.12*np.tanh((np.abs(m)-.8)/.12)),m);m*=np.interp(t,[99.6,100.18],[1,0])[:,None]
+add(whoosh(),99.75-.27,.2);add(pop(420),99.97,.14)
+for i in range(11): add(slap()[:int(.03*SR)]*np.linspace(1,0,int(.03*SR))**2,100.35+.95*(i+1)/11,.15+.03*(i%3))
+add(pop(300),101.5,.2);add(whoosh(.45),101.75,.13);add(bell(2.4,1560),102.0,.06);add(bell(2.4,2340),102.14,.045);add(thud(1.4),102.05,.24)
+m=v+fx;pk=np.abs(m).max();k=.89/pk if pk>.89 else 1;m=np.where(np.abs(m)>.8,np.sign(m)*(.8+.12*np.tanh((np.abs(m)-.8)/.12)),m);m*=np.interp(t,[104.3,104.88],[1,0])[:,None]
 print('voice rms',round(20*np.log10(rms),1),'peak',round(pk,2));import wave
 w=wave.open('out/c/mix.wav','wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((m*32767).astype('<i2').tobytes())
