@@ -1,7 +1,7 @@
 <!doctype html><meta charset=utf-8><body style="margin:0;background:#000"><canvas id=c width=1080 height=1920></canvas>
 <script type=module>
 import {overlay,initText} from './finish.js';
-await initText();const cv=document.getElementById('c'),c=cv.getContext('2d'),LAST=733,pad=n=>String(n).padStart(4,'0');
+await initText();const cv=document.getElementById('c'),c=cv.getContext('2d'),LAST=700,pad=n=>String(n).padStart(4,'0');
 window.frame=async f=>{const i=new Image();i.src=`/out/dkhoon/u/${pad(Math.min(f,LAST))}.jpg`;await i.decode();const k=Math.max(0,f-LAST),z=1+k*.00035;c.globalAlpha=1;c.globalCompositeOperation='source-over';c.filter='none';
  c.drawImage(i,540-540*z,960-960*z,1080*z,1920*z);
  c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.10;c.filter='brightness(.8) contrast(2.2) blur(26px)';c.drawImage(i,0,0,1080,1920);c.restore(); // glow on the highlights

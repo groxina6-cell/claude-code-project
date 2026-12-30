@@ -1,9 +1,9 @@
 """Writes out/dkhoon/mist.json: a thin haze of soft puffs (m) and thousands of fine droplets (d), projected through the film's own camera.
 m: [x, y, size, opacity, angle], d: [x, y, previous x, previous y, width, opacity], as fractions of the frame."""
 import json,math,os,numpy as np
-from motion import pose,SPRAY,CUT
+from motion import pose,SPRAY,CUT,JET
 rg=np.random.default_rng(8);S=rg.random((90,7));N=11000;D=rg.random((N,3));C=rg.normal(0,1,(N,3));d=np.array([.70,-.70,.13]);d/=np.linalg.norm(d);out={}
-for f in range(int(SPRAY*24),int(CUT[7]*24)):
+for f in range(int(SPRAY*24),int(CUT[JET+1]*24)):
     t=f/24;p=pose(t);e=np.array(p['pos']);F=np.array(p['look'])-e;F/=np.linalg.norm(F);R=np.cross(F,[0,0,1]);R/=np.linalg.norm(R);U=np.cross(R,F);k=1/math.tan(math.radians(p['fov'])/2);L=[]
     for s in S:
         g=t-(SPRAY+s[0]*1.0)

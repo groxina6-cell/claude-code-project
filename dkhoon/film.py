@@ -187,22 +187,30 @@ def build():
         o=bpy.data.objects.new(name,l);bpy.context.collection.objects.link(o);o.visible_camera=False;O[name]=o
     strip('key',2.6,7,(1,.90,.76),.42);strip('rim',1.1,7,(1,.80,.56),.25);strip('top',5,5,(1,.92,.80),.45)
     c=bpy.data.cameras.new('c');c.sensor_fit='VERTICAL';c.sensor_height=24;O['cam']=bpy.data.objects.new('cam',c);bpy.context.collection.objects.link(O['cam']);S.camera=O['cam'];c.dof.use_dof=True;c.dof.aperture_blades=0;c.clip_end=600
-    r=S.render;r.engine='CYCLES';r.resolution_x=1080;r.resolution_y=1920;r.use_persistent_data=True;r.image_settings.file_format='JPEG';r.image_settings.quality=96;r.film_transparent=False;r.use_motion_blur=True;r.motion_blur_shutter=.35
+    r=S.render;r.engine='CYCLES';r.resolution_x=1080;r.resolution_y=1920;r.use_persistent_data=True;r.image_settings.file_format='JPEG';r.image_settings.quality=96;r.film_transparent=False;r.use_motion_blur=True;r.motion_blur_shutter=.5
     y=S.cycles;y.device='CPU';y.use_denoising=True;y.denoiser='OPENIMAGEDENOISE';y.denoising_prefilter='FAST';y.use_adaptive_sampling=True;y.adaptive_threshold=.03;y.max_bounces=9;y.transmission_bounces=9;y.glossy_bounces=3;y.diffuse_bounces=1;y.transparent_max_bounces=8;y.caustics_reflective=y.caustics_refractive=False;y.sample_clamp_indirect=5;y.sample_clamp_direct=12;y.use_animated_seed=True;y.use_light_tree=True
     y.time_limit=0;S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';return S,O
-from motion import pose,drops,shot   # camera, lights and particles as functions of time
+from motion import pose,drops,shot,WAVE,CROWN   # camera, lights and particles as functions of time
 import sandsim
-def aim(o,p,t):
-    from mathutils import Vector
-    o.location=p;o.rotation_euler=(Vector(t)-Vector(p)).to_track_quat('-Z','Y').to_euler()
+def aim(o,p,t,roll=0,low=-99):
+    from mathutils import Vector,Quaternion
+    p=(p[0],p[1],max(p[2],low));q=(Vector(t)-Vector(p)).to_track_quat('-Z','Y')@Quaternion((0,0,1),math.radians(roll));o.location=p
+    if o.rotation_mode=='QUATERNION':o.rotation_quaternion=q
+    else:o.rotation_euler=q.to_euler()
 def setf(S,O,f):
-    t=f/FPS;s=pose(t);c=O['cam'];aim(c,s['pos'],s['look']);c.data.lens=12/math.tan(math.radians(s['fov'])/2);c.data.dof.focus_distance=s['focus'];c.data.dof.aperture_fstop=s['fstop'];O['bot'].rotation_euler=(0,0,math.radians(s['rot']))
-    a,e=map(math.radians,s['sun']);d=np.array([math.sin(a)*math.cos(e),math.cos(a)*math.cos(e),math.sin(e)]);aim(O['sun'],tuple(d*20),(0,0,0));O['sun'].data.energy=s['sunE'];O['sundir'].inputs[1].default_value=tuple(d);O['bg'].inputs[1].default_value=s['sky']
-    q=s['side'];L=lambda d,R,z:(math.sin(math.radians(d))*R,-math.cos(math.radians(d))*R,z)
-    for k,p in(('key',L(58*q,6.5,3.2)),('rim',L(-112*q,6.0,3.2)),('top',L(18*q,3,8.8))):aim(O[k],p,(0,0,2.4));O[k].data.energy=s[k]
-    O['cap'].location=s['cap'][:3];O['cap'].rotation_euler=(0,s['cap'][3],s['cap'][4]);O['pump'].location=(0,0,-.10*s['press']);S.view_settings.exposure=s['exp']
+    t=f/FPS;s=pose(t);c=O['cam'];i=shot(t);c.animation_data_clear();c.rotation_mode='QUATERNION';last=None
+    from mathutils import Quaternion
+    for j in(-1,0,1):   # keys on both sides give the camera its motion blur
+        o=pose(t+j/FPS,i);aim(c,o['pos'],o['look'],o['roll'],float(ground(*o['pos'][:2]))+.32);q=c.rotation_quaternion.copy()
+        if last and q.dot(last)<0:q=-q
+        last=q;c.rotation_quaternion=q;c.keyframe_insert('location',frame=f+j);c.keyframe_insert('rotation_quaternion',frame=f+j)
+    S.frame_set(f);c.data.lens=12/math.tan(math.radians(s['fov'])/2);c.data.dof.focus_distance=s['focus'];c.data.dof.aperture_fstop=s['fstop']
+    a,e=math.radians(s['sun'][0]-s['base']),math.radians(s['sun'][1]);d=np.array([math.sin(a)*math.cos(e),math.cos(a)*math.cos(e),math.sin(e)]);aim(O['sun'],tuple(d*20),(0,0,0));O['sun'].data.energy=s['sunE'];O['sundir'].inputs[1].default_value=tuple(d);O['bg'].inputs[1].default_value=s['sky']
+    q=s['side'];L=lambda d,R,z:(math.sin(math.radians(d+s['base']))*R,-math.cos(math.radians(d+s['base']))*R,z)
+    for k,p in(('key',L(s['sweep'] or 58*q,6.5,3.2)),('rim',L(-112*q,6.0,3.2)),('top',L(18*q,3,8.8))):aim(O[k],p,(0,0,2.4));O[k].data.energy=s[k]
+    O['cap'].location=s['cap'][:3];O['pump'].location=(0,0,-.10*s['press']);S.view_settings.exposure=s['exp']
     # grains right in front of the lens are dropped
-    i=shot(t);S.render.use_motion_blur=i in(4,5);sandsim.run(i,ground,noise,fbm);d=np.load(sandsim.DIR+f'{i}/{f:04d}.npz');d={k:d[k] for k in d.files};k=np.linalg.norm(d['p']-np.array(s['pos']),axis=1)>.62*s['focus'];d={q:v[k] for q,v in d.items()};pc=O['air'].data;n=len(d['p']);pc.resize(max(n,1));A=pc.attributes
+    sandsim.run(i,ground,noise,fbm);d=np.load(sandsim.DIR+f'{i}/{f:04d}.npz');d={k:d[k] for k in d.files};k=np.linalg.norm(d['p']-np.array(s['pos']),axis=1)>.62*s['focus'];d={q:v[k] for q,v in d.items()};pc=O['air'].data;n=len(d['p']);pc.resize(max(n,1));A=pc.attributes
     for nm,ty in(('position','FLOAT_VECTOR'),('radius','FLOAT'),('rnd','FLOAT'),('velocity','FLOAT_VECTOR')):
         if nm not in A:A.new(nm,ty,'POINT')
     if n:A['position'].data.foreach_set('vector',d['p'].ravel());A['radius'].data.foreach_set('value',d['r']);A['rnd'].data.foreach_set('value',((d['i']*.6180339)%1).astype(np.float32));A['velocity'].data.foreach_set('vector',d['v'].ravel())

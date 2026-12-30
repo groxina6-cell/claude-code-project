@@ -10,7 +10,9 @@ def flt(x,lo=0,hi=20000):
 S=lambda a,x:np.clip((x-a[0])/(a[1]-a[0]),0,1)**2*(3-2*np.clip((x-a[0])/(a[1]-a[0]),0,1))
 mus=np.zeros((N,2));fx=np.zeros((N,2));wet=np.zeros((N,2))
 def put(b,x,at,g=1,pan=0):
-    i=int(at*R);n=min(len(x),N-i)
+    i=int(at*R)
+    if i<0:x=x[-i:];i=0
+    n=min(len(x),N-i)
     if n>0:b[i:i+n,0]+=x[:n]*g*np.cos((pan+1)*np.pi/4)*1.4;b[i:i+n,1]+=x[:n]*g*np.sin((pan+1)*np.pi/4)*1.4
 hz=lambda m:440*2**((m-69)/12)
 def pad(ns,a,l,g,hi):
@@ -48,6 +50,19 @@ put(fx,slow(tr,1.15),24.0,.20,-.2)                                            # 
 for i in range(8):put(fx,flt(rng.standard_normal(1400),1400,6000)*np.exp(-np.arange(1400)/170),28.68+i*.088,.05)   # typing in the search bar
 u=np.arange(int(.06*R))/R;put(fx,np.sin(2*np.pi*1250*u)*np.exp(-u*80),29.48,.07)
 put(fx,slow(tr,1.0),30.7,.26,.2);put(fx,tr[int(.5*R):],32.3,.16,-.2);hit(slow(bo,1.2),32.15,.40)   # grains gather, the mark sets
+# the camera: a whoosh on every rush, drums that land on each cut and are divided evenly in between
+wh=wav('whoosh')
+for at,g,p,k in((.35,.30,-.2,1.15),(3.65,.20,-.4,1),(7.12,.50,.45,1),(10.05,.34,-.3,1),(11.75,.36,.4,.85),(13.05,.36,.4,1),(16.35,.46,-.45,1.2),(20.5,.34,-.3,1),(23.55,.50,-.45,1.25)):hit(slow(wh,k),at,g,p)
+def drum(at,g,f=52,pan=0):
+    u=np.arange(int(1.1*R))/R;x=np.sin(2*np.pi*(f*u+f*1.5*.045*(1-np.exp(-u/.045))))*np.exp(-u*5.2)+.22*flt(rng.standard_normal(len(u)),120,1500)*np.exp(-u*38);put(wet,x*S((0,.003),u),at,g,pan)
+C=(3.6,7.0,10.0,11.7,13.0,16.2,20.4)
+for a,b,g in zip(C[:-1],C[1:],(.0,.10,.20,.22,.26,.26)):
+    n=max(1,round((b-a)/.8));drum(a,.42)
+    for i in range(1,n*2):
+        if g:drum(a+(b-a)*i/(2*n),g*(1 if i%2==0 else .38),52 if i%2==0 else 84,.0 if i%2==0 else .3)
+drum(20.4,.30);drum(23.4,.50)
+for i in range(1,6):drum(23.4+.8*i,.20)
+for a in(7.0,16.2,23.4):u=np.arange(int(1.0*R))/R;put(fx,flt(rng.standard_normal(len(u)),500,6000)*u**3,a-1.0,.10)   # a breath in before the big turns
 # hall
 L=int(2.8*R);e=np.exp(-np.arange(L)/R*2.3);F=lambda x,h:np.fft.irfft(np.fft.rfft(x,N+L)*np.fft.rfft(h,N+L),N+L)[:N]
 ir=[flt(rng.standard_normal(L),200,5200)*e for _ in(0,1)];ir=[h/np.sqrt((h**2).sum()) for h in ir]
@@ -61,7 +76,7 @@ vo=flt(vo,85,15000)+.25*flt(vo,90,240);vs=np.c_[vo,vo]+.10*np.c_[F(vo,ir[0]),F(v
 def avg(x,w):n=int(w*R/2);c=np.cumsum(np.pad(x,(n+1,n)));return ((c[2*n:]-c[:-2*n])/(2*n))[:N]
 en=avg(np.abs(vo),.3);du=(1-.5*np.clip(en/.03,0,1))[:,None]
 # the bed follows one slow arc: rises to the wave, eases, lifts for the logo, dies away
-arc=np.interp(t,(0,2,7,12.3,13.75,18,20.4,23.4,28.2,30.8,32.2,34,37.2,39),(-36,-27,-26,-25,-19.5,-19.5,-26,-25,-26,-25,-21,-24.5,-24,-50));arc=avg(np.pad(arc,0,'edge'),.8);arc[:int(.4*R)]=-36;arc[-int(.4*R):]=-50
+arc=np.interp(t,(0,2,7,12.3,13.75,18,20.4,23.4,28.2,30.8,32.2,34,37.2,39),(-34,-26,-22.5,-22,-18.5,-18.5,-24,-21,-25,-25,-21,-24.5,-24,-50));arc=avg(np.pad(arc,0,'edge'),.8);arc[:int(.4*R)]=-36;arc[-int(.4*R):]=-50
 bed=mus*.30+fx;lv=10*np.log10(avg((bed**2).mean(1),2.4)+1e-9);bed*=(10**(avg(np.clip(arc-lv,-14,14),1.2)/20))[:,None]
 m=bed*du+vs*1.5;m*=(S((0,.5),t)*(1-S((37.5,39.0),t)))[:,None];m=np.tanh(m*1.15);m*=.89/np.abs(m).max()
 db=lambda x:round(20*np.log10(np.sqrt((x**2).mean())+1e-9),1);print('bed / voice / all, each second');sec=lambda x,i:db(x[i*R:(i+1)*R])
