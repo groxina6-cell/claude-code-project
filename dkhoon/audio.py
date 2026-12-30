@@ -1,6 +1,6 @@
 # Sound for the Dkhoon film: a quiet score (made here), real wind and sand, the ElevenLabs voice placed line by line. One sound for each event, on one slow arc.
 import numpy as np, wave, sys
-R=48000;D=36.0;N=int(R*D);t=np.arange(N)/R;rng=np.random.default_rng(4);d='out/dkhoon/'
+R=48000;D=39.0;N=int(R*D);t=np.arange(N)/R;rng=np.random.default_rng(4);d='out/dkhoon/'
 def rd(p):
     with wave.open(p) as w:
         if(w.getframerate(),w.getsampwidth())!=(R,2):raise SystemExit(f'{p}: needs 16-bit {R} Hz audio, got {8*w.getsampwidth()}-bit {w.getframerate()} Hz')
@@ -32,8 +32,8 @@ def wav(n):
 def slow(x,k):return np.interp(np.arange(int(len(x)*k))/k,np.arange(len(x)),x)   # slower and deeper
 def hit(x,at,g,pan=0):put(fx,x,at-int(np.argmax(np.abs(x)))/R,g,pan)              # the loudest moment lands on `at`
 # score: one chord a shot, changing on the cut, and one string note to mark it
-for a,l,ns,g,hi in((0,3.6,(38,50,57),.024,500),(3.6,3.4,(38,50,57,62),.022,800),(7,3,(34,46,53,58),.022,1000),(10,3,(41,48,53,57),.022,1200),(13,3.2,(36,48,52,55,60),.024,1500),(16.2,4.2,(38,50,57,62,65),.026,2000),(20.4,3,(34,46,53,58),.020,1100),(23.4,4.85,(41,53,57,60,65),.024,2000),(28.25,2.5,(36,48,55,60,64),.022,1800),(30.75,3.4,(38,50,57,62,66,69),.026,2400)):pad(ns,a,l,g,hi)
-for a,n in((.5,62),(3.6,65),(7,69),(10,65),(13,67),(16.2,74),(20.4,65),(23.4,69),(28.25,67),(33,74)):pluck(n,a,.26,-.15)
+for a,l,ns,g,hi in((0,3.6,(38,50,57),.024,500),(3.6,3.4,(38,50,57,62),.022,800),(7,3,(34,46,53,58),.022,1000),(10,3,(41,48,53,57),.022,1200),(13,3.2,(36,48,52,55,60),.024,1500),(16.2,4.2,(38,50,57,62,65),.026,2000),(20.4,3,(34,46,53,58),.020,1100),(23.4,4.85,(41,53,57,60,65),.024,2000),(28.25,2.5,(36,48,55,60,64),.022,1800),(30.75,4.2,(38,50,57,62,65),.024,1900),(34.95,3.0,(38,50,57,62,66,69,74),.028,2600)):pad(ns,a,l,g,hi)
+for a,n in((.5,62),(3.6,65),(7,69),(10,65),(13,67),(16.2,74),(20.4,65),(23.4,69),(28.25,67),(32.2,62),(35.0,74)):pluck(n,a,.26,-.15)
 for a,n in((2.05,57),(5.3,62),(8.5,65),(11.5,60),(18.3,69),(25.0,65),(26.6,60)):pluck(n,a,.13,.25)
 # picture sounds: one for each event
 wi=wav('wind');wv=wav('wave');tr=wav('trickle');bo=wav('boom');n=len(wi);f=int(3*R);w=wi.copy();w[:f]*=np.linspace(0,1,f)**.5;w[-f:]*=np.linspace(1,0,f)**.5
@@ -47,23 +47,23 @@ k=int(np.argmax(np.abs(sp)>.02));sp=sp[k:];put(fx,sp/np.abs(sp).max(),21.72,.42,
 put(fx,slow(tr,1.15),24.0,.20,-.2)                                            # the last swirl settles
 for i in range(8):put(fx,flt(rng.standard_normal(1400),1400,6000)*np.exp(-np.arange(1400)/170),28.68+i*.088,.05)   # typing in the search bar
 u=np.arange(int(.06*R))/R;put(fx,np.sin(2*np.pi*1250*u)*np.exp(-u*80),29.48,.07)
-put(fx,slow(tr,1.0),30.7,.26,.2);hit(slow(bo,1.2),33.0,.42)                   # grains gather, the logo sets
+put(fx,slow(tr,1.0),30.7,.26,.2);put(fx,tr[int(.5*R):],32.3,.16,-.2);hit(slow(bo,1.2),32.15,.40)   # grains gather, the mark sets
 # hall
 L=int(2.8*R);e=np.exp(-np.arange(L)/R*2.3);F=lambda x,h:np.fft.irfft(np.fft.rfft(x,N+L)*np.fft.rfft(h,N+L),N+L)[:N]
 ir=[flt(rng.standard_normal(L),200,5200)*e for _ in(0,1)];ir=[h/np.sqrt((h**2).sum()) for h in ir]
 mus=wet+.55*np.c_[F(wet[:,0],ir[0]),F(wet[:,1],ir[1])]
 # voice: [start,end in the recording, place in the film]
-v=rd(d+'vo1.wav');vo=np.zeros(N)
-for a,b,at in((.12,2.2,1.0),(3.02,5.55,4.15),(6.17,7.25,8.0),(7.76,11.75,10.25),(20.2,22.24,18.15),(12.46,13.3,20.75),(14.14,18.2,23.75)):
+v=rd(d+'vo1.wav');v2=rd(d+'vo2.wav');vo=np.zeros(N)
+for v,a,b,at in[(v,*p) for p in((.12,2.2,1.0),(3.02,5.55,4.15),(6.17,7.25,8.0),(7.76,11.75,10.25),(20.2,22.24,18.15),(12.46,13.3,20.75),(14.14,18.2,23.75))]+[(v2,0,1.8,33.0),(v2,3.06,5.42,35.05)]:
     x=v[int(a*R):int(b*R)].copy();n=int(.03*R);x[:n]*=np.linspace(0,1,n);n=int(.09*R);x[-n:]*=np.linspace(1,0,n)
     x*=.105/np.sqrt((x[np.abs(x)>.12*np.abs(x).max()]**2).mean());i=int(at*R);vo[i:i+len(x)]+=x   # every line at the same level
 vo=flt(vo,85,15000)+.25*flt(vo,90,240);vs=np.c_[vo,vo]+.10*np.c_[F(vo,ir[0]),F(vo,ir[1])]
 def avg(x,w):n=int(w*R/2);c=np.cumsum(np.pad(x,(n+1,n)));return ((c[2*n:]-c[:-2*n])/(2*n))[:N]
 en=avg(np.abs(vo),.3);du=(1-.5*np.clip(en/.03,0,1))[:,None]
 # the bed follows one slow arc: rises to the wave, eases, lifts for the logo, dies away
-arc=np.interp(t,(0,2,7,12.3,13.75,18,20.4,23.4,28.2,30.8,33.2,34.6,36),(-36,-27,-26,-25,-19.5,-19.5,-26,-25,-26,-25,-21.5,-26,-50));arc=avg(np.pad(arc,0,'edge'),.8);arc[:int(.4*R)]=-36;arc[-int(.4*R):]=-50
+arc=np.interp(t,(0,2,7,12.3,13.75,18,20.4,23.4,28.2,30.8,32.2,34,37.2,39),(-36,-27,-26,-25,-19.5,-19.5,-26,-25,-26,-25,-21,-24.5,-24,-50));arc=avg(np.pad(arc,0,'edge'),.8);arc[:int(.4*R)]=-36;arc[-int(.4*R):]=-50
 bed=mus*.30+fx;lv=10*np.log10(avg((bed**2).mean(1),2.4)+1e-9);bed*=(10**(avg(np.clip(arc-lv,-14,14),1.2)/20))[:,None]
-m=bed*du+vs*1.5;m*=(S((0,.5),t)*(1-S((34.6,36.0),t)))[:,None];m=np.tanh(m*1.15);m*=.89/np.abs(m).max()
+m=bed*du+vs*1.5;m*=(S((0,.5),t)*(1-S((37.5,39.0),t)))[:,None];m=np.tanh(m*1.15);m*=.89/np.abs(m).max()
 db=lambda x:round(20*np.log10(np.sqrt((x**2).mean())+1e-9),1);print('bed / voice / all, each second');sec=lambda x,i:db(x[i*R:(i+1)*R])
-for i in range(36):print(i,sec(bed*du,i),sec(vs*1.5,i) if np.abs(vo[i*R:(i+1)*R]).max()>.01 else '-',sec(m,i),end=' | ' if i%4<3 else '\n')
+for i in range(39):print(i,sec(bed*du,i),sec(vs*1.5,i) if np.abs(vo[i*R:(i+1)*R]).max()>.01 else '-',sec(m,i),end=' | ' if i%4<3 else '\n')
 with wave.open(d+'mix.wav','wb') as w:w.setnchannels(2);w.setsampwidth(2);w.setframerate(R);w.writeframes((m*32767).astype('<i2').tobytes())

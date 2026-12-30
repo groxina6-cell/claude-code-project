@@ -1,8 +1,8 @@
 # Dkhoon Leather film
 
-A 36 s vertical film (1080x1920, 24 fps). The bottle turns slowly while the sand breaks around it; everything is path traced with Blender Cycles; words, spray mist, the glass search card and the closing sand logo are drawn on top in the browser.
+A 39 s vertical film (1080x1920, 24 fps). The bottle turns slowly while the sand breaks around it; everything is path traced with Blender Cycles; words, spray mist, the glass search card and the closing sand logo are drawn on top in the browser.
 
-Needs in `out/dkhoon/` (not in the repo): the fonts loaded by `labels.html` and `finish.js` (google/fonts), `sign.json` (`{"role","name"}`), `vo1.wav`, `spray.wav` (ElevenLabs, 48 kHz, 16 bit) and `sfx/wind.wav`, `wave.wav`, `trickle.wav`, `boom.wav` (ElevenLabs sound effects, same format).
+Needs in `out/dkhoon/` (not in the repo): the fonts loaded by `labels.html` and `finish.js` (google/fonts), `sign.json` (`{"role","name"}`), `vo1.wav`, `vo2.wav`, `spray.wav` (ElevenLabs, 48 kHz, 16 bit) and `sfx/wind.wav`, `wave.wav`, `trickle.wav`, `boom.wav` (ElevenLabs sound effects, same format).
 
 ```
 pip install bpy                                             # Python 3.13
@@ -10,7 +10,7 @@ node render.mjs /dkhoon/labels.html out/dkhoon/lab 0,1 1    # print and engravin
 PY=python dkhoon/plates.sh                                  # plates, about 19 s a frame on 4 cores; restarts where it stopped
 ffmpeg -framerate 24 -i out/dkhoon/p3/%04d.jpg -vf scale=1080:1920:flags=lanczos,unsharp=5:5:0.5 -q:v 2 -start_number 0 out/dkhoon/u/%04d.jpg
 python3 dkhoon/mist.py
-node render.mjs /dkhoon/index.html out/dkhoon/f 0-863 4
+node render.mjs /dkhoon/index.html out/dkhoon/f 0-935 4
 python3 dkhoon/audio.py
 ```
 

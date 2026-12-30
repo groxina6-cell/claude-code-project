@@ -25,26 +25,42 @@ function card(g,t){if(t<E0)return;const src=g.canvas,e=out(P(t,E0,.7));
   const n=Math.floor(P(t,E0+.4,.75)*NAME.length+.001),s=NAME.slice(0,n);g.direction='rtl';g.textAlign='right';g.textBaseline='middle';g.font='600 78px Alex';g.fillStyle=n?'#fff':'rgba(255,255,255,.6)';g.fillText(n?s:'ابحث',w/2-64,6);if(t<E0+1.3&&(n&&n<NAME.length||Math.sin(t*11)>0)){const tw=n?g.measureText(s).width:-14;g.fillStyle='#fff';g.fillRect(w/2-64-tw-18,-44,5,88)}g.restore()}
 g.globalAlpha=1}
 
-// the closing logo: a mask, and one grain for every point inside it
+// The closing logo is written by the wind in three steps: the mark, the name (right to left), the Latin line. One grain for every point.
+const MY=640,FX=38.2;                                                     // centre of the mark, start of the fade
+function mark(x){x.beginPath();x.moveTo(-12,-105);x.bezierCurveTo(-34,-60,-30,-30,-2,-6);x.bezierCurveTo(10,-34,2,-62,-12,-105);x.fill();x.beginPath();x.moveTo(4,2);x.bezierCurveTo(26,18,34,44,14,58);x.bezierCurveTo(-4,68,-26,62,-34,46);x.bezierCurveTo(-18,54,4,52,10,42);x.bezierCurveTo(14,30,2,16,4,2);x.fill()}
+const when=(x,y)=>y<MY+190?L0+.25+.55*cl((MY+130-y)/360):y<1110?L0+1.05+.85*(1-x/W):L0+1.75+.35*Math.abs(x-540)/540; // when a grain sets off
 function logo(){LOGO=cv(W,H);const x=LOGO.getContext('2d');x.fillStyle=x.strokeStyle='#fff';x.textAlign='center';
- x.save();x.translate(540,700);x.scale(2.15,2.15);x.beginPath();x.moveTo(-12,-105);x.bezierCurveTo(-34,-60,-30,-30,-2,-6);x.bezierCurveTo(10,-34,2,-62,-12,-105);x.fill();x.beginPath();x.moveTo(4,2);x.bezierCurveTo(26,18,34,44,14,58);x.bezierCurveTo(-4,68,-26,62,-34,46);x.bezierCurveTo(-18,54,4,52,10,42);x.bezierCurveTo(14,30,2,16,4,2);x.fill();x.restore();
- x.direction='rtl';x.font='400 168px Amiri';x.lineWidth=3;x.lineJoin='round';x.fillText('دخون الإماراتية',540,1040);x.strokeText('دخون الإماراتية',540,1040);x.direction='ltr';x.font='500 50px Cin';x.letterSpacing='14px';x.fillText('DKHOON EMIRATES',547,1195);
- const d=x.getImageData(0,0,W,H).data;let s=77;const r=()=>(s=s*16807%2147483647)/2147483647;PT=[];const all=[];for(let y=0;y<H;y+=1)for(let i=0;i<W;i+=1)if(d[(y*W+i)*4+3]>120)all.push(y*W+i);for(let k=0;k<34000;k++){const q=all[r()*all.length|0];PT.push([q%W+r(),(q/W|0)+r(),r(),r(),r(),r(),r()])}}
-function ending(g,t){if(t<L0-.2)return;{const a=io(P(t,L0-.2,1.4)),q=g.createRadialGradient(540,900,60,540,960,1200);q.addColorStop(0,`rgba(22,9,4,${.66*a})`);q.addColorStop(1,`rgba(14,6,4,${.86*a})`);g.fillStyle=q;g.fillRect(0,0,W,H)}const COL=['#f7dda0','#e8bd6b','#d69e4a','#b97a33','#fff1cf'];
- // each grain drifts in on the wind, slows down and settles
- const done=io(P(t,L0+2.0,1.3));if(done<1){g.save();for(const p of PT){const d=(1-p[0]/W)*.75+p[2]*.7,k=P(t,L0-.1+d,2.0);if(k<=0)continue;const e=1-(1-k)**3,u=1-e,a=p[3]*6.28+u*3.2,X=p[0]+u*(760+420*p[4])+Math.cos(a)*u*150,Y=p[1]+u*(420*(p[5]-.35))+Math.sin(a)*u*190-Math.sin(e*3.14)*70*p[6],z=1.2+1.7*p[2]*(1+u);g.globalAlpha=cl(k*5)*(1-done*.85);g.fillStyle=COL[p[6]*5|0];g.fillRect(X,Y,z,z)}g.restore()}
- if(done>0){const m=()=>{M.globalCompositeOperation='source-over';M.filter='none';M.clearRect(0,0,W,H);M.drawImage(LOGO,0,0);M.globalCompositeOperation='source-in'};
-  g.save();g.globalAlpha=done*.75;g.filter='blur(16px) brightness(0)';g.drawImage(LOGO,0,14);g.restore();
-  m();let q=M.createLinearGradient(0,470,0,1250);for(const[a,c]of[[0,'#fbe7b2'],[.22,'#d8a24c'],[.42,'#fff0c4'],[.58,'#c98c38'],[.78,'#f3d083'],[1,'#d9a650']])q.addColorStop(a,c);M.fillStyle=q;M.fillRect(0,0,W,H);M.globalCompositeOperation='source-atop';
-  for(const s of[L0+2.6,L0+4.1]){const x=mix(1500,-420,io(P(t,s,1.5)));q=M.createLinearGradient(x-130,0,x+130,70);q.addColorStop(0,'rgba(255,255,255,0)');q.addColorStop(.5,'rgba(255,255,255,.95)');q.addColorStop(1,'rgba(255,255,255,0)');M.fillStyle=q;M.fillRect(0,0,W,H)}
-  g.save();g.globalAlpha=done;g.drawImage(M.canvas,0,0);g.globalCompositeOperation='lighter';g.globalAlpha=done*.30;g.filter='blur(22px)';g.drawImage(M.canvas,0,0);g.restore();
+ x.save();x.translate(556,MY+36);x.scale(2.35,2.35);mark(x);x.restore();
+ x.direction='rtl';x.font='400 172px Amiri';x.lineWidth=3;x.lineJoin='round';x.fillText('دخون الإماراتية',540,1010);x.strokeText('دخون الإماراتية',540,1010);x.direction='ltr';x.font='500 50px Cin';x.letterSpacing='14px';x.fillText('DKHOON EMIRATES',547,1165);
+ const d=x.getImageData(0,0,W,H).data;let s=77;const r=()=>(s=s*16807%2147483647)/2147483647;PT=[];const all=[];for(let y=0;y<H;y+=1)for(let i=0;i<W;i+=1)if(d[(y*W+i)*4+3]>120)all.push(y*W+i);for(let k=0;k<40000;k++){const q=all[r()*all.length|0];PT.push([q%W+r(),(q/W|0)+r(),r(),r(),r(),r(),r()])}}
+// what has set so far: a soft edge that follows the grains
+function setMask(c,t){const G=(y0,y1,f)=>{c.save();c.beginPath();c.rect(0,y0,W,y1-y0);c.clip();f();c.restore()},ramp=(g,p)=>{const w=.16,k=p*(1+w);g.addColorStop(cl(k-w),'#fff');g.addColorStop(cl(k),'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,W,H)};
+ G(0,MY+190,()=>ramp(c.createLinearGradient(0,MY+190,0,MY-230),P(t,L0+1.35,1.0)));G(MY+190,1110,()=>ramp(c.createLinearGradient(1060,0,20,0),P(t,L0+2.15,1.25)));G(1110,H,()=>{const g=c.createRadialGradient(540,1140,0,540,1140,480);ramp(g,P(t,L0+2.95,.8))})}
+let SM;
+function ending(g,t){if(t<L0-.2)return;{const a=io(P(t,L0-.2,1.2)),q=g.createRadialGradient(540,880,60,540,960,1200);q.addColorStop(0,`rgba(26,11,5,${.70*a})`);q.addColorStop(1,`rgba(12,5,3,${.92*a})`);g.fillStyle=q;g.fillRect(0,0,W,H)}const COL=['#f7dda0','#e8bd6b','#d69e4a','#b97a33','#fff1cf'];
+ const Z=1.09-.09*out(P(t,L0,6.8));g.save();g.translate(540,900);g.scale(Z,Z);g.translate(-540,-900);
+ // a warm light behind the mark that opens as the name is spoken
+ {const a=io(P(t,L0+1.4,1.8))*(.9+.1*Math.sin(t*1.3));g.save();g.globalCompositeOperation='lighter';const q=g.createRadialGradient(540,MY+60,20,540,MY+120,640);q.addColorStop(0,`rgba(214,120,44,${.42*a})`);q.addColorStop(.45,`rgba(150,70,24,${.16*a})`);q.addColorStop(1,'rgba(90,40,10,0)');g.fillStyle=q;g.fillRect(-100,-100,W+200,H+200);g.restore()}
+ // each grain rides in on the wind, slows down, settles, and gives way to solid gold
+ if(t<L0+4.6)for(const p of PT){const s=when(p[0],p[1])+p[2]*.45,k=P(t,s,1.55);if(k<=0)continue;const fade=1-P(t,s+1.75,.6);if(fade<=0)continue;const e=1-(1-k)**3,u=1-e,a=p[3]*6.28+u*2.6,X=p[0]+u*(620+460*p[4])+Math.cos(a)*u*120,Y=p[1]+u*330*(p[5]-.25)+Math.sin(a)*u*130-Math.sin(e*3.14)*60*p[6],z=1.1+1.6*p[2]*(1+.8*u);g.globalAlpha=cl(k*5)*fade*(.55+.45*p[6]);g.fillStyle=COL[p[6]*5|0];g.fillRect(X,Y,z,z)}g.globalAlpha=1;
+ if(t>L0+1.35){SM=SM||cv(W,H).getContext('2d');SM.globalCompositeOperation='source-over';SM.clearRect(0,0,W,H);SM.drawImage(LOGO,0,0);SM.globalCompositeOperation='destination-in';const c=cv(W,H).getContext('2d');setMask(c,t);SM.drawImage(c.canvas,0,0);const L=SM.canvas;
+  const m=()=>{M.globalCompositeOperation='source-over';M.filter='none';M.clearRect(0,0,W,H);M.drawImage(L,0,0);M.globalCompositeOperation='source-in'};
+  g.save();g.globalAlpha=.8;g.filter='blur(16px) brightness(0)';g.drawImage(L,0,14);g.restore();
+  // gold: bands that slide slowly, as if the light moves over it, then two clean sweeps
+  const o=-60+22*(t-L0);m();let q=M.createLinearGradient(0,420+o,160,1200+o);for(const[a,c]of[[0,'#fbe7b2'],[.18,'#d8a24c'],[.34,'#fff3cf'],[.5,'#c4852f'],[.66,'#f0cc7a'],[.82,'#fff0c4'],[1,'#cf9a43']])q.addColorStop(a,c);M.fillStyle=q;M.fillRect(0,0,W,H);M.globalCompositeOperation='source-atop';
+  for(const s of[L0+3.1,L0+5.6]){const x=mix(1500,-420,io(P(t,s,1.5)));q=M.createLinearGradient(x-130,0,x+130,70);q.addColorStop(0,'rgba(255,255,255,0)');q.addColorStop(.5,'rgba(255,255,255,.95)');q.addColorStop(1,'rgba(255,255,255,0)');M.fillStyle=q;M.fillRect(0,0,W,H)}
+  g.save();g.drawImage(M.canvas,0,0);g.globalCompositeOperation='lighter';g.globalAlpha=.30;g.filter='blur(22px)';g.drawImage(M.canvas,0,0);g.restore();
   // an edge: light from above, shade below
-  m();M.fillStyle='#5a3208';M.fillRect(0,0,W,H);M.globalCompositeOperation='destination-out';M.drawImage(LOGO,-2,-3);g.save();g.globalAlpha=done*.7;g.drawImage(M.canvas,0,0);g.restore()}
+  m();M.fillStyle='#4a2706';M.fillRect(0,0,W,H);M.globalCompositeOperation='destination-out';M.drawImage(L,-2,-3);g.save();g.globalAlpha=.75;g.drawImage(M.canvas,0,0);g.restore()}
+ // a gold hairline opens from the centre, then the promise under it
+ {const e=out(P(t,L0+3.7,1.1));if(e>0){const w=300*e,q=g.createLinearGradient(540-w,0,540+w,0);q.addColorStop(0,'rgba(240,205,125,0)');q.addColorStop(.5,'rgba(255,232,180,.95)');q.addColorStop(1,'rgba(240,205,125,0)');g.fillStyle=q;g.fillRect(540-w,1248,2*w,2.5)}}
+ line(g,t,TAG,1400,118,{col:'#ffeac2'});g.restore();
  // slow dust in front
- g.save();g.globalCompositeOperation='lighter';for(let i=0;i<90;i++){const p=PT[i*37],x=(p[2]*1300+t*(-26-30*p[3])+9000)%1200-60,y=(p[4]*1920+Math.sin(t*.6+p[5]*9)*30);g.globalAlpha=.10+.3*p[6]*(.5+.5*Math.sin(t*1.7+i));g.fillStyle='#ffd590';g.beginPath();g.arc(x,y,1+3.2*p[5]**3,0,7);g.fill()}g.restore()}
+ g.save();g.globalCompositeOperation='lighter';for(let i=0;i<70;i++){const p=PT[i*37],x=(p[2]*1300+t*(-26-30*p[3])+9000)%1200-60,y=(p[4]*1920+Math.sin(t*.6+p[5]*9)*30);g.globalAlpha=io(P(t,L0,1))*(.08+.25*p[6]*(.5+.5*Math.sin(t*1.7+i)));g.fillStyle='#ffd590';g.beginPath();g.arc(x,y,1+3*p[5]**3,0,7);g.fill()}g.restore()}
+const TAG=[['الفخامة',35.12],['لها',36.5],['ريحة',36.8]];
 function spray(g,t){const f=Math.round(t*24),F=MIST[f];if(!F)return;g.save();for(const[x,y,z,a,w,c]of F){g.save();g.translate(x*W,y*H);g.rotate(w);g.globalAlpha=a;g.drawImage(PUFF,-z*H/2,-z*H/2,z*H,z*H);g.restore()}g.restore()}
 let PUFF;const mkPuff=(()=>{const c=cv(256,256),x=c.getContext('2d');let s=21;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<70;i++){const a=r()*6.28,R=Math.sqrt(r())*74,z=18+r()*44,X=128+Math.cos(a)*R,Y=128+Math.sin(a)*R,q=x.createRadialGradient(X,Y,0,X,Y,z);q.addColorStop(0,'rgba(255,232,200,.13)');q.addColorStop(1,'rgba(255,226,186,0)');x.fillStyle=q;x.fillRect(0,0,256,256)}return c});
 export function overlay(g,t,f){spray(g,t);
  let v=g.createRadialGradient(540,960,620,540,960,1240);v.addColorStop(0,'rgba(24,6,8,0)');v.addColorStop(1,'rgba(24,8,6,.5)');g.fillStyle=v;g.fillRect(0,0,W,H);
  for(const c of CUES)line(g,t,c.w,c.y+(c.vy||0)*(t-c.w[0][1]),c.s,c) /* vy: px a second, to stay with the moving glass */;
- card(g,t);ending(g,t);sign(g,t);g.globalAlpha=1;g.drawImage(grain[f%3],0,0,W,H);const k=Math.max(1-P(t,0,.4),P(t,35.45,.5));if(k>0){g.fillStyle=`rgba(0,0,0,${k})`;g.fillRect(0,0,W,H)}}
+ card(g,t);ending(g,t);sign(g,t);g.globalAlpha=1;g.drawImage(grain[f%3],0,0,W,H);const k=Math.max(1-P(t,0,.4),P(t,FX,.7));if(k>0){g.fillStyle=`rgba(0,0,0,${k})`;g.fillRect(0,0,W,H)}}
