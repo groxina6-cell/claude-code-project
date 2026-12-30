@@ -1,4 +1,5 @@
-// One live demo per library. Each `run(stage)` draws into its stage and returns a cleanup function.
+// One live demo per library. Each `run(stage, fail)` draws into its stage and returns a cleanup function.
+// Demos that load asynchronously report errors through `fail`.
 import gsap from 'gsap';
 import {animate as motionAnimate} from 'motion';
 import {animate as animeAnimate, stagger} from 'animejs';
@@ -140,7 +141,7 @@ const demos = [
       return () => { r.setAnimationLoop(null); geo.dispose(); mat.dispose(); r.dispose(); r.forceContextLoss(); };
     }},
   {name: 'PixiJS', use: 'رسم ثنائي الأبعاد سريع جدًا للألعاب والمؤثرات.', code: 'await new Application().init({background: "#000"})',
-    run(s) {
+    run(s, fail) {
       const app = new Application(); let live = true, ready = false;
       app.init({resizeTo: s, background: K, antialias: true, preference: 'webgl'}).then(() => {
         ready = true; if (!live) return app.destroy(true);
@@ -148,7 +149,7 @@ const demos = [
         const all = Array.from({length: 60}, (_, i) => { const g = new Graphics().star(0, 0, 5, 6 + i % 7 * 2).fill(i % 3 ? Y : R); app.stage.addChild(g); return g; });
         let t = 0;
         app.ticker.add(k => { t += k.deltaTime / 60; all.forEach((g, i) => { const a = i * .42 + t * .7, d = 12 + i * 2.1; g.position.set(app.screen.width / 2 + Math.cos(a) * d * 1.2, app.screen.height / 2 + Math.sin(a) * d * .8); g.rotation = a * 2; }); });
-      });
+      }).catch(e => live && fail(e));
       return () => { live = false; if (ready) app.destroy(true); };
     }},
   {name: 'Matter.js', use: 'فيزياء حقيقية: جاذبية وتصادم وارتداد.', code: 'Composite.add(engine.world, [ball, ground])',
@@ -175,11 +176,11 @@ const demos = [
       return () => p.remove();
     }},
   {name: 'tsParticles', use: 'خلفيات جزيئات ونقاط متصلة وثلج واحتفالات.', code: "tsParticles.load({id: 'bg', options})",
-    run(s) {
+    run(s, fail) {
       s.innerHTML = '<div style="position:absolute;inset:0"></div>'; let c, live = true;
       slimReady.then(() => tsParticles.load({id: 'particles-demo', element: s.firstChild, options: {fullScreen: {enable: false}, background: {color: K}, particles: {
         number: {value: 45}, paint: {fill: {color: {value: [Y, R, W]}, enable: true}}, color: {value: [Y, R, W]}, size: {value: {min: 2, max: 5}}, move: {enable: true, speed: 1.6}, links: {enable: true, color: Y, distance: 90, opacity: .5}}}}))
-        .then(x => { c = x; if (!live) c?.destroy(); });
+        .then(x => { c = x; if (!live) c?.destroy(); }).catch(e => live && fail(e));
       return () => { live = false; c?.destroy(); };
     }},
   {name: 'mo.js', use: 'انفجارات ومؤثرات صغيرة لأزرار اللايك والتفاعل.', code: 'new mojs.Burst({count: 12}).play()',
@@ -194,9 +195,11 @@ const slimReady = loadSlim(tsParticles);
 
 const grid = document.getElementById('grid'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const status = window.demoStatus = {};
+const fail = (d, e) => { status[d.name] = String(e); d.stage.textContent = 'ما اشتغلت على هذا المتصفح'; console.error(d.name, e); };
 const start = d => {
   stop(d); d.stage.textContent = '';
-  try { d.end = d.run(d.stage); status[d.name] ??= 'ok'; } catch (e) { status[d.name] = String(e); d.stage.textContent = 'ما اشتغلت على هذا المتصفح'; console.error(d.name, e); }
+  status[d.name] = 'ok';
+  try { d.end = d.run(d.stage, e => fail(d, e)); } catch (e) { fail(d, e); }
 };
 const stop = d => { try { d.end?.(); } catch (e) { console.error(d.name, e); } d.end = null; };
 const seen = new IntersectionObserver(list => list.forEach(x => { const d = demos.find(d => d.stage === x.target); x.isIntersecting ? !d.end && start(d) : stop(d); }), {rootMargin: '80px'});
