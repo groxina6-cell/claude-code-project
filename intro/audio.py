@@ -1,5 +1,5 @@
 # python3 intro/audio.py -> out/intro/track.wav : original music + effects synthesised from scratch, 100 BPM, locked to the slides
-import numpy as np,wave
+import os,numpy as np,wave
 SR=48000;D=26.4;N=int(SR*D);B=.6;R=np.random.default_rng(5);mu=np.zeros((N+SR*3,2));dr=mu.copy();fx=mu.copy()
 CUTS=[3.6,7.8,10.8,13.8,16.8,19.8,23.4]
 def add(b,x,t,g=1,pan=0):
@@ -31,11 +31,11 @@ for b in range(bars):
         for o,v in((.5,.5),(1,.9),(2.5,.5),(3,1),(3.5,.5),(3.75,.35)): add(dr,tek(),t+o*B,.20*v,.2)
         for i in range(16): add(dr,shk(),t+i*B/4,.05*(1.6 if i%4==2 else 1),-.35)
 for t in CUTS: add(fx,whoosh(),t-.3,.22);add(fx,dum(),t,.4)
-for t,f in((.12,480),(.35,620),(3.95,560),(4.85,760),(5.4,900),(8.6,620),(9.12,1050),(11.05,500),(11.3,600),(11.6,700),(12,820),(14.5,560),(15.2,620),(15.85,700),(20.15,560),(20.55,640),(20.95,740),(23.65,620)): add(fx,pop(f),t,.16,R.uniform(-.4,.4))
+for t,f in((.12,480),(.35,620),(3.95,560),(4.85,760),(5.4,900),(8.6,620),(9.12,1050),(11.05,500),(11.3,600),(11.6,700),(12,820),(14.48,560),(15.0,620),(15.52,700),(16.04,780),(20.15,560),(20.55,640),(20.95,740),(23.65,620)): add(fx,pop(f),t,.16,R.uniform(-.4,.4))
 for i in range(5): add(fx,bell(hz([74,77,81,84,86][i])),17.6+i*.16+.4,.045,(i-2)*.3)
 for i,m in enumerate((62,69,74,77)): add(fx,bell(hz(m)),24.0+i*.07,.09,(i-1.5)*.3)
 m=mu+dr+fx;L=int(.9*SR);e=np.exp(-u(.9)*6);n=1<<int(np.ceil(np.log2(len(m)+L)))
 for c in(0,1):
     ir=R.standard_normal(L)*e;ir/=np.sqrt((ir**2).sum());w=np.fft.irfft(np.fft.rfft(mu[:,c]+fx[:,c]+.3*dr[:,c],n)*np.fft.rfft(ir,n),n)[:len(m)];m[:,c]+=w*.22
 m=m[:N];m=np.tanh(m/np.percentile(np.abs(m),99.8)*.95);m*=.85/np.abs(m).max();t=np.arange(N)/SR;m*=np.interp(t,[0,.02,D-.9,D-.02],[0,1,1,0])[:,None]
-w=wave.open('out/intro/track.wav','wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((m*32767).astype('<i2').tobytes());print('ok',round(float(20*np.log10(np.sqrt((m**2).mean()))),1),'dB rms')
+os.makedirs('out/intro',exist_ok=True);w=wave.open('out/intro/track.wav','wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((m*32767).astype('<i2').tobytes());print('ok',round(float(20*np.log10(np.sqrt((m**2).mean()))),1),'dB rms')
