@@ -1,26 +1,32 @@
 // Intro reel, 9:16, built to the rules of the arabic-brand-carousel skill: Cairo 900/700, a brand bar on every slide,
 // one highlighted word per headline with a hand-drawn underline. Slides swipe the Arabic way. Only the first name appears.
-// All the words are in SLIDES, the timing is in cues.json.
+// All the words are in SLIDES. Each one appears when the voiceover says it: the times are in cues.json, written by sync.py.
 import {ytIcon,init as artInit} from '/src/common.js';
 import {K,PAGES,make,put,frame} from './paper.js';
 export const FPS=30;export let END=0;
 const W=1080,H=1920,L=90,R=990,INK='#141414',PG='#f2f0eb',RED='#e8322b',YEL='#f5a61d',D1='#222120';
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),P=(t,a,d)=>cl((t-a)/d),out=p=>1-(1-p)**4,io=p=>p<.5?8*p**4:1-(-2*p+2)**4/2,back=p=>p<=0?0:1+2.4*(p-1)**3+1.4*(p-1)**2,mix=(a,b,k)=>a+(b-a)*k;
 const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
-// a = start time, bg = page colour, pill = label, up = small line above, h = headline lines ('*word' is the highlight), sub = line below
+// bg = page colour, pill = label, tag = small line that is not spoken, up = small spoken line, h = headline lines ('*word' is the highlight),
+// sub = line below, list = goals. up, h, sub and list (and the first pill) must follow the order of the speech: init() stops if a word has no match
 export const SLIDES=[
- {bg:INK,pill:'هلا والله',  h:['أنا','*طارق'],z:290,lh:1.14,dy:75,uy:.36,sub:'يا هلا ومرحبا فيكم',art:'sun'},
+ {bg:INK,pill:'هلا والله',h:['أنا','*طارق'],z:290,lh:1.14,dy:75,uy:.36,sub:'يا هلا ومرحبا فيكم',art:'sun'},
  {bg:PG, pill:'من أنا', up:'باختصار',h:['أحوّل الفكرة','إلى مقطع','*يتحرك'],z:150,art:'morph'},
- {bg:RED,pill:'أعمالي', up:'العمل الأول',h:['إعلان','*يوتيوب'],z:170,art:'ad'},
- {bg:PG, pill:'أعمالي', up:'العمل الثاني',h:['ريل قصاصات','*الورق'],z:160,art:'paper'},
- {bg:YEL,pill:'أعمالي', up:'العمل الثالث',h:['ريل بأسلوب','*الكاروسيل'],z:160,art:'cards'},
+ {bg:RED,pill:'أعمالي', up:'شوفوا شغلي',h:['إعلان','*يوتيوب'],z:170,art:'ad'},
+ {bg:PG, pill:'أعمالي', tag:'العمل الثاني',h:['ريل قصاصات','*الورق'],z:160,art:'paper'},
+ {bg:YEL,pill:'أعمالي', tag:'العمل الثالث',h:['ريل بأسلوب','*الكاروسيل'],z:160,art:'cards'},
  {bg:INK,pill:'طموحي',  up:'طموحي',h:['محتوى عربي','ينافس','*العالم'],z:160,art:'globe'},
- {bg:PG, pill:'أهدافي', h:['وش','*أهدافي؟'],z:160,lh:1.36,uy:.56,art:'goals',list:['أتعلم شي جديد كل يوم','أطوّر شغلي مع كل عمل','أبني مشروعي الخاص']},
+ {bg:PG, pill:'أهدافي', h:['*وأهدافي؟'],z:210,dy:90,uy:.5,art:'goals',list:['أتعلم شي جديد كل يوم','أطوّر شغلي مع كل عمل','أبني مشروعي الخاص']},
  {bg:RED,pill:'الختام', h:['والجاي','*أقوى'],z:220,lh:1.42,sub:'تابعوني وخلّونا نبدأ',art:'end'}];
-const SW=.5;let GOALS=[];
+const SW=.5;
 export const moving=t=>SLIDES.some(s=>s.a&&t>s.a-SW/2-.04&&t<s.a+SW/2+.04);
 let g;
-export async function init(){const q=await(await fetch('/intro/cues.json')).json();SLIDES.forEach((s,i)=>{s.a=q.cuts[i];s.d=q.lines[i];s.sd=q.sub[i]});GOALS=q.goals;END=q.end;for(const w of[700,900])document.fonts.add(await new FontFace('Cairo',`url(/out/intro/Cairo-${w}.ttf)`,{weight:w}).load());await artInit();make()}
+// ties every on-screen word to the moment it is spoken
+const nm=w=>w.replace(/[\u064b-\u0652.،؟!*]/g,'');
+function bind(s,words){let k=0;const one=w=>{const q=words[k++];if(!q||![nm(q[0]),nm(q[0]).replace(/^و/,'')].includes(nm(w)))throw Error(`"${w}" is not the next spoken word (${q?.[0]})`);return{w:w.replace('*',''),t:q[1],e:q[2]}},ln=l=>l.split(' ').map(one);
+ if(s.say)s.pillW=ln(s.pill);if(s.up)s.upW=ln(s.up);s.hW=s.h.map(ln);if(s.sub)s.subW=ln(s.sub);if(s.list)s.listW=s.list.map(ln);if(k!=words.length)throw Error('spoken but not shown: '+words[k][0])}
+const warp=(w,t)=>{let i=w.length-1;while(i&&t<w[i][0])i--;const a=w[i],b=w[i+1];return a[1]+(t-a[0])*(b&&t>a[0]?(b[1]-a[1])/(b[0]-a[0]):1)};
+export async function init(){const q=await(await fetch('/intro/cues.json')).json();SLIDES.forEach((s,i)=>{s.a=q.cuts[i];s.warp=q.warp[i];bind(s,q.words[i])});END=q.end;for(const w of[700,900])document.fonts.add(await new FontFace('Cairo',`url(/out/intro/Cairo-${w}.ttf)`,{weight:w}).load());await artInit();make()}
 const font=(w,s)=>{g.font=`${w} ${s}px Cairo`;g.direction='rtl';g.textBaseline='alphabetic'};
 const tx=(s,x,y,z,c,al='right',w=700)=>{font(w,z);g.textAlign=al;g.fillStyle=c;g.fillText(s,x,y)};
 const rr=(x,y,w,h,r,c)=>{if(w<=0||h<=0)return;g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,Math.min(r,w/2,h/2));g.fill()};
@@ -28,6 +34,9 @@ const disc=(x,y,r,c)=>{if(r<=0)return;g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,
 const at=(x,y,k,r,fn)=>{if(k<=0)return;g.save();g.translate(x,y);g.rotate(r);g.scale(k,k);fn();g.restore()};
 const tri=(x,y,s,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(x-s*.42,y-s*.55);g.lineTo(x+s*.6,y);g.lineTo(x-s*.42,y+s*.55);g.closePath();g.fill()};
 const sh=(b,o,a)=>{g.shadowColor=`rgba(0,0,0,${a})`;g.shadowBlur=b;g.shadowOffsetY=o},ns=()=>{g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0};
+// a line of words, right to left; each word comes in on its own time. fn(word, right edge, progress) draws it
+const line=(ws,x,w,z,t,d,fn)=>{let pre='';for(const q of ws){font(w,z);const X=x-(pre?g.measureText(pre).width:0);pre+=q.w+' ';const p=P(t,q.t-.05,d);if(p>0)fn(q,X,p)}};
+const small=(ws,x,y,z,c,t)=>line(ws,x,700,z,t,.22,(q,X,p)=>{g.save();g.globalAlpha*=cl(p*1.6);tx(q.w,X,y+(1-out(p))*26,z,c);g.restore()});
 function under(x1,x2,y,p,c){if(p<=0)return;g.save();g.strokeStyle=c;g.lineWidth=13;g.lineCap='round';g.lineJoin='round';g.beginPath();const n=40;for(let i=0;i<=n*p;i++){const q=i/n,x=mix(x2,x1,q),yy=y+Math.sin(q*5.2)*7-q*10;i?g.lineTo(x,yy):g.moveTo(x,yy)}g.stroke();g.restore()}
 const col=s=>s.bg==PG?{t:INK,m:'#6b6760',hi:RED}:s.bg==INK?{t:PG,m:'#a8a39a',hi:YEL}:s.bg==RED?{t:'#fff',m:'#ffe3dd',hi:INK}:{t:INK,m:'#4a3207',hi:'#c01f19'};
 // a drawn sunset for the video card (no real place on purpose)
@@ -65,15 +74,19 @@ const ART={
   for(let i=0;i<8;i++){const a=((i/8+u*.06)%1)*Math.PI,k=Math.cos(a);g.beginPath();g.ellipse(X,Y,Math.abs(k)*r,r,0,k>0?-Math.PI/2:Math.PI/2,k>0?Math.PI/2:Math.PI*1.5);g.stroke()}for(const q of[-.6,-.3,0,.3,.6]){const w=Math.sqrt(1-q*q)*r;g.beginPath();g.moveTo(X-w,Y+q*r);g.lineTo(X+w,Y+q*r);g.stroke()}g.restore();
   g.strokeStyle='#5a564e';g.lineWidth=5;g.beginPath();g.arc(X,Y,r,0,7);g.stroke();
   const o=[X+20,Y+30],D=[[-210,-120],[190,-150],[-150,170],[215,110],[-20,-235]];D.forEach(([dx,dy],i)=>{const p=io(P(u,.9+i*.16,.6));if(!p)return;const x=X+dx,y=Y+dy,mx=(o[0]+x)/2,my=(o[1]+y)/2-110;g.strokeStyle=YEL;g.lineWidth=7;g.lineCap='round';g.beginPath();for(let k=0;k<=30*p;k++){const q=k/30,a=(1-q)**2,b=2*q*(1-q),c=q*q;const px=a*o[0]+b*mx+c*x,py=a*o[1]+b*my+c*y;k?g.lineTo(px,py):g.moveTo(px,py)}g.stroke();disc(x,y,17*back(P(u,1.45+i*.16,.3)),PG)});disc(...o,(26+4*Math.sin(u*7))*back(P(u,.75,.3)),RED)},
- goals(u,s){s.list.forEach((q,i)=>{const p=out(P(u,GOALS[i],.5)),y=960+i*240;if(!p)return;g.save();g.globalAlpha=cl(p*2);g.translate((1-p)*-240,0);sh(30,12,.1);rr(L,y,R-L,200,40,'#fff');ns();disc(R-104,y+100,60,[RED,INK,YEL][i]);const k=P(u,GOALS[i]+.4,.3);if(k){g.strokeStyle='#fff';g.lineWidth=14;g.lineCap=g.lineJoin='round';g.beginPath();const a=[R-132,y+102],b=[R-112,y+124],c=[R-76,y+80];g.moveTo(...a);const m=cl(k*2),n=cl(k*2-1);g.lineTo(mix(a[0],b[0],m),mix(a[1],b[1],m));if(n)g.lineTo(mix(b[0],c[0],n),mix(b[1],c[1],n));g.stroke()}tx(q,R-196,y+118,52,INK);g.restore()})},
- end(u){for(let i=0;i<3;i++){const p=out(P(u,.15+i*.08,.8));g.save();g.globalAlpha=.9;g.strokeStyle=['#fff','#ff8a7f','#f2574e','#ee433a'][i];g.lineWidth=10;g.beginPath();g.arc(540,1500,(165+i*70+Math.sin(u*3-i)*8)*p,0,7);g.stroke();g.restore()}const k=back(P(u,.3,.5))*(1+.04*Math.sin(u*6.5));disc(540,1500,130*k,INK);if(k>0)tri(548,1500,92*k,'#fff')}};
-function slide(i,t){const s=SLIDES[i],u=t-s.a+(i?.12:0),c=col(s);g.fillStyle=s.bg;g.fillRect(0,0,W,H);
- g.save();g.beginPath();g.rect(0,0,W,H);g.clip();frame(g,i);put(g,PAGES[i].back,u);ART[s.art](u,s);put(g,PAGES[i].front,u);g.restore();
+ goals(u,s,t){s.listW.forEach((ws,i)=>{const p=out(P(t,ws[0].t-.12,.4)),y=960+i*240;if(!p)return;g.save();g.globalAlpha=cl(p*2);g.translate((1-p)*-240,0);sh(30,12,.1);rr(L,y,R-L,200,40,'#fff');ns();disc(R-104,y+100,60,[RED,INK,YEL][i]);const k=P(t,ws.at(-1).t,.3);if(k){g.strokeStyle='#fff';g.lineWidth=14;g.lineCap=g.lineJoin='round';g.beginPath();const a=[R-132,y+102],b=[R-112,y+124],c=[R-76,y+80];g.moveTo(...a);const m=cl(k*2),n=cl(k*2-1);g.lineTo(mix(a[0],b[0],m),mix(a[1],b[1],m));if(n)g.lineTo(mix(b[0],c[0],n),mix(b[1],c[1],n));g.stroke()}small(ws,R-196,y+118,52,INK,t);g.restore()})},
+ end(u,s,t){for(let i=0;i<3;i++){const p=out(P(u,.15+i*.08,.8));g.save();g.globalAlpha=.9;g.strokeStyle=['#fff','#ff8a7f','#f2574e','#ee433a'][i];g.lineWidth=10;g.beginPath();g.arc(540,1500,(165+i*70+Math.sin(u*3-i)*8)*p,0,7);g.stroke();g.restore()}const k=back(P(u,.3,.5))*(1+.04*Math.sin(u*6.5));disc(540,1500,130*k,INK);if(k>0)tri(548,1500,92*k,'#fff');burst(540,1500,P(t,s.subW.at(-1).t-.03,1),['#fff',INK,YEL])}};
+function slide(i,t){const s=SLIDES[i],u=warp(s.warp,t),c=col(s);g.fillStyle=s.bg;g.fillRect(0,0,W,H);
+ g.save();g.beginPath();g.rect(0,0,W,H);g.clip();const v=t-s.a+(i?.12:0);frame(g,i);put(g,PAGES[i].back,v);ART[s.art](u,s,t);put(g,PAGES[i].front,v);g.restore();
  // brand bar
- tx(AR(i+1)+' / '+AR(SLIDES.length),L,246,38,c.m,'left');font(700,38);const pw=g.measureText(s.pill).width+60;rr(R-pw,196,pw,74,37,c.t);tx(s.pill,R-30,247,38,s.bg);
- const imp=s.d.at(-1)+.2,ik=u>imp?Math.exp(-(u-imp)*9)*(1-P(u,imp,.6)):0;g.save();g.translate(Math.sin(u*70)*16*ik,Math.cos(u*83)*13*ik);g.translate(R,620);g.scale(1+.05*ik,1+.05*ik);g.translate(-R,-620);let y=s.up?500:360+s.z*.55+(s.dy||0);if(s.up){g.save();g.globalAlpha=P(u,.1,.3);tx(s.up,R,366,46,c.m);g.restore();y=440+s.z*.85}
- font(900,s.z);const Z=s.z*Math.min(1,...s.h.map(q=>(R-L)/g.measureText(q.replace('*','')).width));s.h.forEach((ln,k)=>{const hi=ln[0]=='*',w=hi?ln.slice(1):ln,d=s.d[k],p=P(u,d,.45);font(900,Z);const tw=g.measureText(w).width;if(hi)burst(R-tw/2,y-Z*.3,P(u,imp-.05,.95),[c.t,c.hi,s.bg==YEL?'#fff':s.bg==RED?YEL:RED]);if(p>0){g.save();g.beginPath();g.rect(0,y-s.z*1.12,W,s.z*1.62);g.clip();tx(w,R,y+(1-back(p))*s.z*1.4,Z,hi?c.hi:c.t,'right',900);g.restore()}if(hi){under(R-tw,R,y+s.z*(s.uy||.42),io(P(u,d+.4,.45)),c.hi)}y+=s.z*(s.lh||1.2)});
- if(s.sub){g.save();g.globalAlpha=P(u,s.sd,.35);tx(s.sub,R,y+s.z*.02+40,54,c.t);g.restore()}g.restore()}
+ tx(AR(i+1)+' / '+AR(SLIDES.length),L,246,38,c.m,'left');font(700,38);const pw=g.measureText(s.pill).width+60;const pk=s.say?back(P(t,s.pillW[0].t-.05,.3)):1;at(R,233,pk,0,()=>{rr(-pw,-37,pw,74,37,c.t);s.say?small(s.pillW,-30,14,38,s.bg,t):tx(s.pill,-30,14,38,s.bg)});
+ const imp=s.hW.at(-1)[0].t+.06,ik=t>imp?Math.exp(-(t-imp)*9)*(1-P(t,imp,.6)):0;g.save();g.translate(Math.sin(u*70)*16*ik,Math.cos(u*83)*13*ik);g.translate(R,620);g.scale(1+.05*ik,1+.05*ik);g.translate(-R,-620);
+ let y=360+s.z*.55+(s.dy||0);if(s.up||s.tag){s.up?small(s.upW,R,366,46,c.m,t):tx(s.tag,R,366,46,c.m);y=440+s.z*.85}
+ font(900,s.z);const Z=s.z*Math.min(1,...s.h.map(q=>(R-L)/g.measureText(q.replace('*','')).width));s.hW.forEach((ws,k)=>{const hi=s.h[k][0]=='*';font(900,Z);const tw=g.measureText(ws.map(q=>q.w).join(' ')).width;
+  if(hi)burst(R-tw/2,y-Z*.3,P(t,imp-.03,.95),[c.t,c.hi,s.bg==YEL?'#fff':s.bg==RED?YEL:RED]);
+  g.save();g.beginPath();g.rect(0,y-s.z*1.12,W,s.z*1.62);g.clip();line(ws,R,900,Z,t,.3,(q,X,p)=>tx(q.w,X,y+(1-back(p))*s.z*1.4,Z,hi?c.hi:c.t,'right',900));g.restore();
+  if(hi)under(R-tw,R,y+s.z*(s.uy||.42),io(P(t,ws[0].t+.18,.4)),c.hi);y+=s.z*(s.lh||1.2)});
+ if(s.sub)small(s.subW,R,y+s.z*.02+40,54,c.t,t);g.restore()}
 export function draw(ctx,t){g=ctx;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;let i=SLIDES.length-1;while(i&&t<SLIDES[i].a-SW/2)i--;
  const p=i?io(P(t,SLIDES[i].a-SW/2,SW)):1;
  // next page enters from the left, like swiping an Arabic carousel

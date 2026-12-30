@@ -54,7 +54,7 @@ export const PAGES=[
  {back:[['card',160,1110,-.14,.25,.85],['lens',850,1700,.12,.4,.95]]},
  {back:[['big',540,1345,-.035,.1,.92],['red',70,1740,.2,.35,.8]]},
  {back:[['world',245,1185,-.13,.35,.95,1],['card',935,1690,.14,.5,.95],['red',120,1740,.18,.6,.75]]},
- {back:[['goal',262,418,-.05,.4,.98,1],['yel',90,1790,.16,.5,.8]]},
+ {back:[['goal',250,835,-.05,.4,.86,1],['yel',90,1790,.16,.5,.8]]},
  {back:[['next',228,1240,-.12,.35,.95,1],['card',960,1720,-.13,.45,.95],['yel',110,1730,.15,.55,.85]]}];
 const back=p=>p<=0?0:1+2.2*(p-1)**3+1.2*(p-1)**2;
 export function put(g,list,u){const f=Math.floor(u*8)/8;for(const[n,x,y,r,d,s,tape]of list||[]){const k=back(Math.min(1,Math.max(0,(f-d)/.4)));if(k<=0)continue;const c=K[n];g.save();g.translate(x,y);g.rotate(r+(1-k)*.35+Math.sin(f*47+x)*.007);g.scale(s*k,s*k);g.drawImage(c,-c.width/2,-c.height/2);if(tape){g.rotate(.06);g.drawImage(K.tape,-95,-c.height/2+18)}g.restore()}}

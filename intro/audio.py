@@ -1,5 +1,5 @@
 # python3 intro/audio.py -> out/intro/track.wav : nature sounds (birds, stream, breeze) and light effects, synthesised. No music.
-# out/intro/voice.mp3, when present, is cut into the `voice` pieces of cues.json ([from, to, place at] in seconds) and the nature bed stays low under it for whole phrases.
+# out/intro/voice.wav (from sync.py) goes on top. While it speaks the nature drops far back, and all cues come from cues.json.
 import json,os,subprocess,numpy as np,wave
 C=json.load(open('intro/cues.json'));SR=48000;D=C['end'];CUTS=C['cuts'];N=int(SR*D);R=np.random.default_rng(5);na=np.zeros((N+SR*3,2));fx=na.copy()
 def add(b,x,t,g=1,pan=0):
@@ -29,20 +29,27 @@ def thud(): q=u(.4);return np.sin(2*np.pi*(58*q+3*(1-np.exp(-q*28))))*np.exp(-q*
 def wings(d=1.6): q=u(d);return band(len(q),500,2600)*np.maximum(0,np.sin(2*np.pi*9*q))**2*np.sin(np.pi*q/d)
 for i,t in enumerate(CUTS):
     if i:add(fx,whoosh(),t-.3,.22)
-    add(fx,thud(),t+C['lines'][i][-1]+.2-(.12 if i else 0),.42)   # lands with the highlighted word
-add(fx,wings(),.7,.22,.3);a=CUTS
-for t,f in((a[1]+.35,560),(a[1]+1.25,760),(a[1]+1.75,900),(a[2]+.8,620),(a[2]+1.33,1050),(a[3]+.28,500),(a[3]+.53,600),(a[3]+.83,700),(a[4]+.68,560),(a[4]+1.2,620),(a[4]+1.72,700),(a[4]+2.24,780),*((a[6]+g,560+90*i) for i,g in enumerate(C['goals'])),(a[7]+.25,620)): add(fx,drop(f),t,.15,R.uniform(-.4,.4))
-L=int(.9*SR);e=np.exp(-u(.9)*6);n=1<<int(np.ceil(np.log2(M+L)))
-for c in(0,1):
-    ir=R.standard_normal(L)*e;ir/=np.sqrt((ir**2).sum())
-    for b in(na,fx):b[:,c]+=np.fft.irfft(np.fft.rfft(b[:,c],n)*np.fft.rfft(ir,n),n)[:M]*.25
-na=na[:N]*.45;fx=fx[:N]*.8;m=na+fx;V='out/intro/voice.mp3'
+for t in C['hits']:add(fx,thud(),t,.42)                            # lands with the highlighted word
+add(fx,wings(),.7,.22,.3)
+for t,f in C['fx']:add(fx,drop(f),t,.15,R.uniform(-.4,.4))
+NATURE=.12;L=int(.9*SR);e=np.exp(-u(.9)*6);n=1<<int(np.ceil(np.log2(M+L)))
+def room(m):
+    for c in(0,1):
+        ir=R.standard_normal(L)*e;ir/=np.sqrt((ir**2).sum());m[:,c]+=np.fft.irfft(np.fft.rfft(m[:,c],n)*np.fft.rfft(ir,n),n)[:M]*.25
+    return m[:N]
+na=room(na);fx=room(fx);V='out/intro/voice.wav';T=np.arange(N)/SR
 if os.path.exists(V):
-    x=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',V,'-af','highpass=f=85,equalizer=f=280:t=q:w=1:g=-2,equalizer=f=3200:t=q:w=.9:g=3,acompressor=threshold=.1:ratio=2.5:attack=8:release=120','-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout,np.float32).astype(float);v=x;x=np.zeros(N);f=int(.012*SR)
-    for s,e,p in C['voice']:
-        q=v[int(s*SR):int(e*SR)].copy();q[:f]*=np.linspace(0,1,f);q[-f:]*=np.linspace(1,0,f);i=int(p*SR);x[i:i+len(q)]+=q
-    x*=.16/np.sqrt((x[np.abs(x)>.02]**2).mean());# duck by phrase, not by word: hold over the short pauses, then ease in and out
-    h=SR//100;on=np.abs(x[:N//h*h]).reshape(-1,h).max(1)>.02;on=np.convolve(on,np.ones(71),'same')>0;k=np.hanning(43);en=np.convolve(on,k/k.sum(),'same');en=np.interp(np.arange(N)/h,np.arange(len(en))+.5,en)[:,None]
-    m=na*(1-.72*en)+fx*(1-.5*en)+x[:,None]
-m=np.tanh(m*1.1);m*=.85/np.abs(m).max();t=np.arange(N)/SR;m*=np.interp(t,[0,.05,D-.9,D-.02],[0,1,1,0])[:,None]
+    x=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',V,'-af','highpass=f=85,equalizer=f=280:t=q:w=1:g=-2,equalizer=f=3200:t=q:w=.9:g=3,acompressor=threshold=.1:ratio=2.5:attack=8:release=120','-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout,np.float32).astype(float)[:N];x=np.pad(x,(0,N-len(x)))
+    x*=.16/np.sqrt((x[np.abs(x)>.02]**2).mean())
+    def duck(speech,gap,rest):                                          # gain curve: low under each slide's speech, a little up between slides
+        p=[(0,rest)]
+        for i,s in enumerate(C['words']):
+            a,b=s[0][1],s[-1][2];p+=[(a-.1 if i else .1,speech),(b+.05,speech)]
+            if i<len(C['words'])-1:p.append(((b+C['words'][i+1][0][1])/2,gap))
+        p.append((min(b+.7,D),rest));return np.interp(T,*zip(*p))[:,None]
+    na*=duck(NATURE,NATURE*2,.4);fx*=duck(.4,.7,.8);sp=np.zeros(N,bool)
+    for s in C['words']:sp|=(T>s[0][1])&(T<s[-1][2])
+    rms=lambda z:20*np.log10(np.sqrt((z[sp]**2).mean()));print('under speech: voice %.1f dB, nature %.1f dB'%(rms(x),rms(na)));m=na+fx+x[:,None]
+else:m=na+fx
+m=np.tanh(m*1.1);m*=.85/np.abs(m).max();m*=np.interp(T,[0,.05,D-.7,D-.02],[0,1,1,0])[:,None]
 os.makedirs('out/intro',exist_ok=True);w=wave.open('out/intro/track.wav','wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((m*32767).astype('<i2').tobytes());print('ok',round(float(20*np.log10(np.sqrt((m**2).mean()))),1),'dB rms, voice',os.path.exists(V))
