@@ -78,4 +78,4 @@ m*=(1-S((34.9,36.0),t))[:,None];m=np.tanh(m*1.1);m*=.93/np.abs(m).max()
 db=lambda x:round(20*np.log10(np.sqrt((x**2).mean())+1e-9),1);act=en>.02;print('while speaking: voice',db(vs[act]*1.6),'music',db((mus*dk)[act]*.30),'effects',db(fx[act]),'| all',db(m))
 for a,b,n in((1.1,3.2,'line 1'),(8.3,9.4,'name'),(10.8,14.7,'line 3'),(16.3,17.6,'spray'),(20.5,24.6,'line 4'),(26.4,28.3,'line 5'),(31,35,'logo')):
     k=slice(int(a*R),int(b*R));print(n,'voice',db(vs[k]*1.6),'music',db((mus*dk)[k]*.30),'effects',db(fx[k]))
-w=wave.open(d+'mix.wav','wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(R);w.writeframes((m*32767).astype('<i2').tobytes())
+with wave.open(d+'mix.wav','wb') as w:w.setnchannels(2);w.setsampwidth(2);w.setframerate(R);w.writeframes((m*32767).astype('<i2').tobytes())
