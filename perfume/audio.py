@@ -73,7 +73,7 @@ c=np.cumsum(np.pad(np.abs(vo),(4801,4799)));en=(c[9600:]-c[:-9600])/9600 # 0.2 s
 dk=(1-.55*np.clip(en/.035,0,1))[:,None]
 m=mus*dk*.55+fx*(1-.25*np.clip(en/.035,0,1))[:,None]+vs*1.6
 m*=(1-S((30.6,31.5),t))[:,None];m=np.tanh(m*1.1);m*=.93/np.abs(m).max()
-db=lambda x:round(20*np.log10(np.sqrt((x**2).mean())+1e-9),1);act=en>.02;print('while speaking: voice',db(vs[act]),'music',db((mus*dk)[act]),'effects',db(fx[act]),'| all',db(m))
+db=lambda x:round(20*np.log10(np.sqrt((x**2).mean())+1e-9),1);act=en>.02;print('while speaking: voice',db(vs[act]*1.6),'music',db((mus*dk)[act]*.55),'effects',db(fx[act]),'| all',db(m))
 for a,b,n in((1.1,3.2,'line 1'),(8,8.6,'name'),(10.3,14.4,'line 3'),(16,17.4,'spray'),(20.4,24.8,'line 4'),(26,28,'line 5')):
     k=slice(int(a*R),int(b*R));print(n,'voice',db(vs[k]*1.6),'music',db((mus*dk)[k]*.55),'effects',db(fx[k]))
 with wave.open(d+'mix.wav','wb') as w:w.setnchannels(2);w.setsampwidth(2);w.setframerate(R);w.writeframes((m*32767).astype('<i2').tobytes())
