@@ -13,20 +13,21 @@ export async function init(){
  SIGN=(await(await fetch('/out/c/sign.json')).json()).name;const ic=await(await fetch('/out/c/icons.json')).json();
  for(const k in ic)for(const[n,c]of[['r',RED],['i',INK],['w',PG]])IC[k+n]=await img('data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 24 24" color="${c}">${ic[k]}</svg>`));
  bright=document.createElement('canvas');bright.width=W;bright.height=H}
-// The speaker, blended into the coloured card so that he does not look cut out: tighter and softer edges, one colour
-// grade that shares the page's tones, the card's colour spilling onto the rim, a little grain and a soft shadow on the wall.
+// The speaker, blended into the coloured card so that he does not look cut out: tighter and softer edges, a trace of
+// the card's colour on the rim and a soft shadow on the wall. His own colours stay, with deeper blacks and a crisper face.
 const mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c},wall=f=>f<54?SOFT:f<112?ROSE:f<404?SOFT:f<507?YEL:f<637?D2:SOFT;
-let near,far,shade;const LUT=[[0,[26,40,43]],[.28,[84,92,88]],[.62,[186,184,172]],[1,[252,247,236]]];
-const tone=l=>{let i=1;while(i<3&&l>LUT[i][0])i++;const[a,x]=LUT[i-1],[b,y]=LUT[i],k=cl((l-a)/(b-a));return x.map((v,n)=>v+(y[n]-v)*k)},TONE=[...Array(256)].map((_,i)=>tone(i/255));
+let near,far,shade;
 export async function load(f){const m=await img(`/out/k/mt/${String(f).padStart(4,'0')}.webp`);man=m;if(!m)return;near=near||mk();far=far||mk();shade=shade||mk();
  const o={willReadFrequently:true},c=bright.getContext('2d',o),n=near.getContext('2d',o),q=far.getContext('2d',o),z=shade.getContext('2d');
  for(const[x,b]of[[c,0],[n,2.2],[q,20]]){x.clearRect(0,0,W,H);x.filter=b?`blur(${b}px)`:'none';x.drawImage(m,0,0,W,H);x.filter='none'}
- const D=c.getImageData(0,0,W,H),d=D.data,A=n.getImageData(0,0,W,H).data,B=q.getImageData(0,0,W,H).data,side=f>=54&&f<112||f>=240&&f<404,win=f>=556&&f<637,front=!side&&!win,gain=side?1.27:win?1.1:1.02,wl=hex(wall(f));let sd=f*7919+1;
+ const D=c.getImageData(0,0,W,H),d=D.data,A=n.getImageData(0,0,W,H).data,B=q.getImageData(0,0,W,H).data,side=f>=54&&f<112||f>=240&&f<404,win=f>=556&&f<637,front=!side&&!win,bp=side?24:win?11:5,wp=side?186:win?226:240,wl=hex(wall(f));
  for(let i=0;i<d.length;i+=4){let a=cl((A[i+3]/255-.52)/.4);a=a*a*(3-2*a);if(!a||!d[i+3]){d[i+3]=0;continue}
   let R0=d[i],G0=d[i+1],B0=d[i+2];if(front&&i>780*W*4){const u=(R0-B0)/(R0+1);if(u>.42&&(G0-B0)/(R0-B0+1)>.52)a*=1-cl((u-.42)/.14)}
-  R0*=gain;G0*=gain;B0*=gain;const l=Math.min(255,.3*R0+.59*G0+.11*B0),t=TONE[l|0],w=(1-cl((B[i+3]/255-.5)/.46))*.5;sd=sd*16807%2147483647;const gr=(sd/2147483647-.5)*9;
-  for(let k=0;k<3;k++){const v=[R0,G0,B0][k],x=t[k]*.42+v*.58;d[i+k]=x+(wl[k]*(.55+.45*l/255)-x)*(w+.07)+gr}
+  const w=(1-cl((B[i+3]/255-.5)/.3))*.22,u=[R0,G0,B0],v=u.map((x,k)=>{const y=cl((x+.6*(x-A[i+k])-bp)/(wp-bp));return y+.08*(y*y*(3-2*y)-y)}),l=.3*v[0]+.59*v[1]+.11*v[2];
+  for(let k=0;k<3;k++){const x=255*cl(l+(v[k]-l)*1.14);d[i+k]=x+(wl[k]*(.4+.6*l)-x)*w}
   d[i+3]=a*255}
+ // stray bits of the white cloth left above the black cord
+ if(front)for(let x=0;x<W;x++){let a=-1;for(let y=0;y<520;y++){const i=(y*W+x)*4;if(d[i+3]<8)continue;if(a<0)a=y;if(y-a>48)break;if(d[i+3]>150&&d[i]+d[i+1]+d[i+2]<210){for(let k=a;k<y-2;k++)d[(k*W+x)*4+3]=0;break}}}
  c.putImageData(D,0,0);z.clearRect(0,0,W,H);z.filter='blur(34px) brightness(0)';z.drawImage(bright,0,0);z.filter='none'}
 // ---- helpers
 const rr=(x,y,w,h,r,c,s,lw=3)=>{if(w<=0||h<=0)return;g.beginPath();g.roundRect(x,y,w,h,Math.min(r,w/2,h/2));if(c){g.fillStyle=c;g.fill()}if(s){g.strokeStyle=s;g.lineWidth=lw;g.stroke()}};
@@ -44,7 +45,7 @@ function page(n,c,label){const dk=c!=PG,red=c==RED;g.fillStyle=c;g.fillRect(-4,-
 // speaker standing in a flat card, head above its top edge. h = [x,y] of the head top in the clip, to = where it goes
 function speaker(x,y,w,h,c,hd,to,s,behind){rr(x,y,w,h,48,c);g.save();g.beginPath();g.roundRect(x,y,w,h,48);g.clip();const sp=(cx,cy,r,a,b)=>{const q=g.createRadialGradient(cx,cy,20,cx,cy,r);q.addColorStop(0,a);q.addColorStop(1,b);g.fillStyle=q;g.fillRect(x,y,w,h)};
  sp(x+w*.42,y+h*.3,w*.8,'rgba(255,250,238,.30)','rgba(255,250,238,0)');if(behind)behind();if(man){g.save();g.translate(to[0]-hd[0]*s,to[1]-hd[1]*s);g.scale(s,s);g.globalAlpha=.34;g.drawImage(shade,34,26);g.globalAlpha=1;g.drawImage(bright,0,0);g.restore()}
- const q=g.createLinearGradient(0,y+h-Math.min(330,h*.45),0,y+h),z=hex(c.startsWith('#')?c:SOFT).join();q.addColorStop(0,`rgba(${z},0)`);q.addColorStop(1,`rgba(${z},.62)`);g.fillStyle=q;g.fillRect(x,y,w,h);g.restore()}
+ const q=g.createLinearGradient(0,y+h-Math.min(170,h*.25),0,y+h),z=hex(c.startsWith('#')?c:SOFT).join();q.addColorStop(0,`rgba(${z},0)`);q.addColorStop(1,`rgba(${z}  ,.2)`);g.fillStyle=q;g.fillRect(x,y,w,h);g.restore()}
 const FRONT=[556,340],SIDE=[590,80],SIDE2=[620,130],WIN=[515,370];
 const person=(x,y,s,c,dash)=>{const A=g.globalAlpha;g.save();g.translate(x,y);g.scale(s,s);const d=()=>{g.beginPath();g.arc(0,-52,42,0,7);g.closePath();g.moveTo(-78,82);g.arc(0,82,78,Math.PI,0);g.closePath()};if(dash<1){g.fillStyle=c;g.globalAlpha=A*(1-dash);d();g.fill()}if(dash>0){g.globalAlpha=A*dash;g.setLineDash([13,11]);g.strokeStyle=c;g.lineWidth=5;d();g.stroke()}g.restore()};
 const bubble=(x,y,w,h,c,tail)=>{g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,tail>0?[34,34,8,34]:[34,34,34,8]);g.fill()};
