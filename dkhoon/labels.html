@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf-8><script type=module>
+// Draws the two artwork masks: the gilded print on the glass and the engraving on the base ring (white = metal / cut).
+for(const[n,u]of[['Reem','ReemKufi'],['Cin','Cinzel'],['Ami','Amiri']])document.fonts.add(await new FontFace(n,`url(/out/dkhoon/${u}.ttf)`,{weight:n==='Ami'?'400':'100 900'}).load());
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,w,h);x.fillStyle=x.strokeStyle='#fff';x.textAlign='center';return[c,x]};
+window.frame=async f=>{let c,x;if(!f){ // glass print, a 120 degree x 3.1 unit window
+ [c,x]=mk(2048,3031);x.direction='rtl';x.font='600 226px Reem';x.fillText('دخون ليذر',1024,1190);x.direction='ltr';x.font='600 110px Cin';x.letterSpacing='8px';x.fillText('DKHOON LEATHER',1028,1362);
+ x.letterSpacing='6px';x.font='500 52px Cin';x.fillText('EAU DE PARFUM 100ML · 3.4 FL.OZ',1027,2800);
+ x.save();x.translate(1024,2330);x.scale(3.1,3.1);x.beginPath();x.moveTo(-12,-105);x.bezierCurveTo(-34,-60,-30,-30,-2,-6);x.bezierCurveTo(10,-34,2,-62,-12,-105);x.fill();x.beginPath();x.moveTo(4,2);x.bezierCurveTo(26,18,34,44,14,58);x.bezierCurveTo(-4,68,-26,62,-34,46);x.bezierCurveTo(-18,54,4,52,10,42);x.bezierCurveTo(14,30,2,16,4,2);x.fill();x.restore()
+}else{ // ring engraving, half the circumference
+ [c,x]=mk(4096,665);x.direction='rtl';x.font='400 400px Ami';x.fillText('دخون الإماراتية',2048,430);x.lineWidth=9;x.strokeText('دخون الإماراتية',2048,430)}
+ return c.toDataURL('image/jpeg',.98)};window.ready=1</script>

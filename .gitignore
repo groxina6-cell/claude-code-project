@@ -11,3 +11,4 @@ final/
 *.pem
 *.key
 .claude/
+__pycache__/
