@@ -14,4 +14,13 @@ node render.mjs /dkhoon/index.html out/dkhoon/f 0-935 4
 python3 dkhoon/audio.py
 ```
 
+For 4K at 60 fps (2160x3840), after the plates above. The in-between frames are estimated and the plates upscaled; words, spray and logo are drawn at full size:
+
+```
+pip install openvino opencv-python-headless
+UP=<models> python dkhoon/hi.py out/dkhoon/p4 out/dkhoon/h   # about 1.2 s a frame on 4 cores; see the top of hi.py for the models
+python3 dkhoon/mist.py 60
+node render.mjs "/dkhoon/index.html?k=2" out/dkhoon/f4 0-2339 4
+```
+
 `motion.py` holds the shot list: the camera path, its speed ramps and the light. `sandsim.py` simulates the flying sand once per shot (gravity, air drag by grain size, bounces off the glass) and keeps it in `out/dkhoon/sim/`; delete that folder after changing it.

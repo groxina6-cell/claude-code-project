@@ -1,12 +1,17 @@
 // Finishing: spray mist, words, signature, the glass search card and the closing logo made of sand grains.
 const W=1080,H=1920,GOLD='#ffd9a0',CR='#fff6e8';
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),P=(t,a,d)=>cl((t-a)/d),out=x=>1-(1-x)**4,io=x=>x<.5?8*x**4:1-(-2*x+2)**4/2,back=x=>1+2.6*(x-1)**3+1.6*(x-1)**2,mix=(a,b,x)=>a+(b-a)*x;
-const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};let grain,G,M,CUES,SG,MIST,LOGO,PT;
+const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+// K = pixels per layout unit (2 for 4K). Everything is laid out on 1080x1920; canvas filters, shadows and source rectangles ignore the transform, so they are scaled here.
+export const K=+(new URLSearchParams(location.search).get('k')||1);export const full=()=>{const x=cv(W*K,H*K).getContext('2d');x.scale(K,K);return x};
+if(K!==1){const p=CanvasRenderingContext2D.prototype,big=i=>i instanceof HTMLCanvasElement&&i.width===W*K,own=n=>Object.getOwnPropertyDescriptor(p,n);for(const n of['shadowBlur','shadowOffsetX','shadowOffsetY']){const d=own(n);Object.defineProperty(p,n,{get:d.get,set(v){d.set.call(this,v*K)}})}
+ const f=own('filter');Object.defineProperty(p,'filter',{get:f.get,set(v){f.set.call(this,v.replace(/blur\(([\d.e-]+)px\)/g,(_,n)=>`blur(${n*K}px)`))}});const di=p.drawImage;p.drawImage=function(i,...a){if(big(i)){if(a.length===2)a.push(W,H);else if(a.length===8)for(let k=0;k<4;k++)a[k]*=K}return di.call(this,i,...a)}}
+let grain,G,M,CUES,SG,MIST,LOGO,PT;
 export async function initText(){for(const[n,u,w]of[['Ruqaa','ArefRuqaa-Bold','700'],['Alex','Alexandria','100 900'],['Amiri','Amiri','400'],['Cin','Cinzel','400 900']]){const f=new FontFace(n,`url(/out/dkhoon/${u}.ttf)`,{weight:w});document.fonts.add(await f.load())}
  CUES=await(await fetch('/dkhoon/cues.json')).json();SG=await(await fetch('/out/dkhoon/sign.json')).json(); // {role,name}: kept out of the repo
  let s=9;const r=()=>(s=s*16807%2147483647)/2147483647;const n=(w,h,al)=>{const c=cv(w,h),x=c.getContext('2d'),d=x.createImageData(w,h);for(let i=0;i<d.data.length;i+=4){const v=r()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=al<0?v:al}x.putImageData(d,0,0);return c};
- grain=[n(W/2,H/2,13),n(W/2,H/2,13),n(W/2,H/2,13)];
- MIST=await(await fetch('/out/dkhoon/mist.json')).json();PUFF=mkPuff();logo();G=cv(W,H).getContext('2d');M=cv(W,H).getContext('2d')}
+ grain=[n(W*K/2,H*K/2,13),n(W*K/2,H*K/2,13),n(W*K/2,H*K/2,13)];
+ MIST=await(await fetch(K===1?'/out/dkhoon/mist.json':'/out/dkhoon/mist60.json')).json();PUFF=mkPuff();logo();G=full();M=full()}
 // words rise out of a blur as they are spoken: [text,time]
 function line(g,t,ws,y,sz,{end=99,font='Ruqaa',wt=700,col=CR,x=540}={}){if(t<ws[0][1]-.1||t>end+.25)return;g.save();g.direction='rtl';g.textAlign='right';g.textBaseline='alphabetic';g.font=`${wt} ${sz}px ${font}`;const sp=sz*.26,wd=ws.map(w=>g.measureText(w[0]).width),tot=wd.reduce((a,b)=>a+b,0)+sp*(ws.length-1);let X=x+tot/2;const o=1-P(t,end,.2);
  ws.forEach(([w,a],i)=>{const p=P(t,a-.08,.55),e=out(p);if(p>0){g.save();g.globalAlpha=cl(p*2.2)*o;const b=(1-e)*16+(1-o)*14;if(b>.4)g.filter=`blur(${b}px)`;g.shadowColor='rgba(20,8,0,.75)';g.shadowBlur=30;g.shadowOffsetY=5;g.fillStyle=col;g.fillText(w,X,y+(1-e)*36);g.restore()}X-=wd[i]+sp});g.restore()}
@@ -29,10 +34,10 @@ g.globalAlpha=1}
 const MY=640,FX=38.2;                                                     // centre of the mark, start of the fade
 function mark(x){x.beginPath();x.moveTo(-12,-105);x.bezierCurveTo(-34,-60,-30,-30,-2,-6);x.bezierCurveTo(10,-34,2,-62,-12,-105);x.fill();x.beginPath();x.moveTo(4,2);x.bezierCurveTo(26,18,34,44,14,58);x.bezierCurveTo(-4,68,-26,62,-34,46);x.bezierCurveTo(-18,54,4,52,10,42);x.bezierCurveTo(14,30,2,16,4,2);x.fill()}
 const when=(x,y)=>y<MY+190?L0+.25+.55*cl((MY+130-y)/360):y<1110?L0+1.05+.85*(1-x/W):L0+1.75+.35*Math.abs(x-540)/540; // when a grain sets off
-function logo(){LOGO=cv(W,H);const x=LOGO.getContext('2d');x.fillStyle=x.strokeStyle='#fff';x.textAlign='center';
+function logo(){const x=full();LOGO=x.canvas;x.fillStyle=x.strokeStyle='#fff';x.textAlign='center';
  x.save();x.translate(556,MY+36);x.scale(2.35,2.35);mark(x);x.restore();
  x.direction='rtl';x.font='400 172px Amiri';x.lineWidth=3;x.lineJoin='round';x.fillText('دخون الإماراتية',540,1010);x.strokeText('دخون الإماراتية',540,1010);x.direction='ltr';x.font='500 50px Cin';x.letterSpacing='14px';x.fillText('DKHOON EMIRATES',547,1165);
- const d=x.getImageData(0,0,W,H).data;let s=77;const r=()=>(s=s*16807%2147483647)/2147483647;PT=[];const all=[];for(let y=0;y<H;y+=1)for(let i=0;i<W;i+=1)if(d[(y*W+i)*4+3]>120)all.push(y*W+i);for(let k=0;k<40000;k++){const q=all[r()*all.length|0];PT.push([q%W+r(),(q/W|0)+r(),r(),r(),r(),r(),r()])}}
+ const d=x.getImageData(0,0,W*K,H*K).data;let s=77;const r=()=>(s=s*16807%2147483647)/2147483647;PT=[];const all=[];for(let y=0;y<H;y+=1)for(let i=0;i<W;i+=1)if(d[(y*W*K+i)*K*4+3]>120)all.push(y*W+i);for(let k=0;k<40000;k++){const q=all[r()*all.length|0];PT.push([q%W+r(),(q/W|0)+r(),r(),r(),r(),r(),r()])}}
 // what has set so far: a soft edge that follows the grains
 function setMask(c,t){const G=(y0,y1,f)=>{c.save();c.beginPath();c.rect(0,y0,W,y1-y0);c.clip();f();c.restore()},ramp=(g,p)=>{const w=.16,k=p*(1+w);g.addColorStop(cl(k-w),'#fff');g.addColorStop(cl(k),'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,W,H)};
  G(0,MY+190,()=>ramp(c.createLinearGradient(0,MY+190,0,MY-230),P(t,L0+1.35,1.0)));G(MY+190,1110,()=>ramp(c.createLinearGradient(1060,0,20,0),P(t,L0+2.15,1.25)));G(1110,H,()=>{const g=c.createRadialGradient(540,1140,0,540,1140,480);ramp(g,P(t,L0+2.95,.8))})}
@@ -43,7 +48,7 @@ function ending(g,t){if(t<L0-.2)return;{const a=io(P(t,L0-.2,1.2)),q=g.createRad
  {const a=io(P(t,L0+1.4,1.8))*(.9+.1*Math.sin(t*1.3));g.save();g.globalCompositeOperation='lighter';const q=g.createRadialGradient(540,MY+60,20,540,MY+120,640);q.addColorStop(0,`rgba(214,120,44,${.42*a})`);q.addColorStop(.45,`rgba(150,70,24,${.16*a})`);q.addColorStop(1,'rgba(90,40,10,0)');g.fillStyle=q;g.fillRect(-100,-100,W+200,H+200);g.restore()}
  // each grain rides in on the wind, slows down, settles, and gives way to solid gold
  if(t<L0+4.6)for(const p of PT){const s=when(p[0],p[1])+p[2]*.45,k=P(t,s,1.55);if(k<=0)continue;const fade=1-P(t,s+1.75,.6);if(fade<=0)continue;const e=1-(1-k)**3,u=1-e,a=p[3]*6.28+u*2.6,X=p[0]+u*(620+460*p[4])+Math.cos(a)*u*120,Y=p[1]+u*330*(p[5]-.25)+Math.sin(a)*u*130-Math.sin(e*3.14)*60*p[6],z=1.1+1.6*p[2]*(1+.8*u);g.globalAlpha=cl(k*5)*fade*(.55+.45*p[6]);g.fillStyle=COL[p[6]*5|0];g.fillRect(X,Y,z,z)}g.globalAlpha=1;
- if(t>L0+1.35){SM=SM||cv(W,H).getContext('2d');SM.globalCompositeOperation='source-over';SM.clearRect(0,0,W,H);SM.drawImage(LOGO,0,0);SM.globalCompositeOperation='destination-in';const c=cv(W,H).getContext('2d');setMask(c,t);SM.drawImage(c.canvas,0,0);const L=SM.canvas;
+ if(t>L0+1.35){SM=SM||full();SM.globalCompositeOperation='source-over';SM.clearRect(0,0,W,H);SM.drawImage(LOGO,0,0);SM.globalCompositeOperation='destination-in';const c=full();setMask(c,t);SM.drawImage(c.canvas,0,0);const L=SM.canvas;
   const m=()=>{M.globalCompositeOperation='source-over';M.filter='none';M.clearRect(0,0,W,H);M.drawImage(L,0,0);M.globalCompositeOperation='source-in'};
   g.save();g.globalAlpha=.8;g.filter='blur(16px) brightness(0)';g.drawImage(L,0,14);g.restore();
   // gold: bands that slide slowly, as if the light moves over it, then two clean sweeps
@@ -58,11 +63,11 @@ function ending(g,t){if(t<L0-.2)return;{const a=io(P(t,L0-.2,1.2)),q=g.createRad
  // slow dust in front
  g.save();g.globalCompositeOperation='lighter';for(let i=0;i<70;i++){const p=PT[i*37],x=(p[2]*1300+t*(-26-30*p[3])+9000)%1200-60,y=(p[4]*1920+Math.sin(t*.6+p[5]*9)*30);g.globalAlpha=io(P(t,L0,1))*(.08+.25*p[6]*(.5+.5*Math.sin(t*1.7+i)));g.fillStyle='#ffd590';g.beginPath();g.arc(x,y,1+3*p[5]**3,0,7);g.fill()}g.restore()}
 const TAG=[['الفخامة',35.12],['لها',36.5],['ريحة',36.8]];
-function spray(g,t){const f=Math.round(t*24),F=MIST[f];if(!F)return;g.save();for(const[x,y,z,a,w,c]of F.m){g.save();g.translate(x*W,y*H);g.rotate(w);g.globalAlpha=a;g.drawImage(PUFF,-z*H/2,-z*H/2,z*H,z*H);g.restore()}g.lineCap='round';g.strokeStyle='#ffeed6';for(const[x,y,X,Y,w,o]of F.d){g.globalAlpha=o;g.lineWidth=Math.max(1,w*H);g.beginPath();g.moveTo(X*W,Y*H);g.lineTo(x*W+.01,y*H);g.stroke()}g.restore()}
+function spray(g,f){const F=MIST[f];if(!F)return;g.save();for(const[x,y,z,a,w,c]of F.m){g.save();g.translate(x*W,y*H);g.rotate(w);g.globalAlpha=a;g.drawImage(PUFF,-z*H/2,-z*H/2,z*H,z*H);g.restore()}g.lineCap='round';g.strokeStyle='#ffeed6';for(const[x,y,X,Y,w,o]of F.d){g.globalAlpha=o;g.lineWidth=Math.max(1,w*H);g.beginPath();g.moveTo(X*W,Y*H);g.lineTo(x*W+.01,y*H);g.stroke()}g.restore()}
 let PUFF;const mkPuff=(()=>{const c=cv(256,256),x=c.getContext('2d');let s=21;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<70;i++){const a=r()*6.28,R=Math.sqrt(r())*58,z=24+r()*42,X=128+Math.cos(a)*R,Y=128+Math.sin(a)*R,q=x.createRadialGradient(X,Y,0,X,Y,z);q.addColorStop(0,'rgba(255,232,200,.13)');q.addColorStop(1,'rgba(255,226,186,0)');x.fillStyle=q;x.fillRect(0,0,256,256)}return c});
-export function overlay(g,t,f){spray(g,t);
+export function overlay(g,t,f){spray(g,f);
  let v=g.createRadialGradient(540,960,620,540,960,1240);v.addColorStop(0,'rgba(24,6,8,0)');v.addColorStop(1,'rgba(24,8,6,.5)');g.fillStyle=v;g.fillRect(0,0,W,H);
  // a soft shade under the low captions, so the print on the base does not fight with them
  let sh=0;for(const c of CUES)if(c.y>1550)sh=Math.max(sh,P(t,c.w[0][1]-.3,.4)*(1-P(t,c.end||99,.3)));if(sh>0){v=g.createLinearGradient(0,1600,0,1800);v.addColorStop(0,'rgba(24,9,4,0)');v.addColorStop(1,`rgba(24,9,4,${.86*sh})`);g.fillStyle=v;g.fillRect(0,1600,W,H-1600)}
  for(const c of CUES)line(g,t,c.w,c.y+(c.vy||0)*(t-c.w[0][1]),c.s,c) /* vy: px a second, to stay with the moving glass */;
- card(g,t);ending(g,t);sign(g,t);g.globalAlpha=1;g.drawImage(grain[f%3],0,0,W,H);const k=Math.max(1-P(t,0,.4),P(t,FX,.7));if(k>0){g.fillStyle=`rgba(0,0,0,${k})`;g.fillRect(0,0,W,H)}}
+ card(g,t);ending(g,t);sign(g,t);g.globalAlpha=1;g.drawImage(grain[Math.round(t*24)%3],0,0,W,H);const k=Math.max(1-P(t,0,.4),P(t,FX,.7));if(k>0){g.fillStyle=`rgba(0,0,0,${k})`;g.fillRect(0,0,W,H)}}
