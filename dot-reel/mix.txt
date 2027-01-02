@@ -1,0 +1,9 @@
+file.import_audio {"path":"__O__/music.wav","at":0}
+file.import_audio {"path":"__O__/perc.wav","at":0}
+file.import_audio {"path":"__O__/sfx.wav","at":0}
+mix.insert {"track":"music","slot":"a","plugin":"eq_7band","params":{"hpf_on":1,"hpf_freq":38,"high_mid_freq":3200,"high_mid_gain":2}}
+mix.insert {"track":"music","slot":"b","plugin":"plate_reverb","params":{"mix":18}}
+mix.insert {"track":"perc","slot":"a","plugin":"compressor","params":{"threshold":-18,"ratio":3,"makeup":2}}
+automation.set_point {"track":"music","param":"volume","at":0,"value":-2}
+automation.set_point {"track":"perc","param":"volume","at":0,"value":-9}
+automation.set_point {"track":"sfx","param":"volume","at":0,"value":-7}
